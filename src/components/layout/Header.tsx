@@ -1,0 +1,74 @@
+
+import { Bell, Search, Menu } from "lucide-react";
+import { useLocation } from "react-router-dom";
+
+interface HeaderProps {
+  onMenuClick: () => void;
+}
+
+const pageTitles: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/incidents": "Incidents",
+  "/users": "Users",
+};
+
+const pageDescriptions: Record<string, string> = {
+  "/dashboard": "Overview of your support workspace",
+  "/incidents": "Manage and monitor support incidents",
+  "/users": "Manage your workspace users",
+};
+
+export default function Header({ onMenuClick }: HeaderProps) {
+  const location = useLocation();
+
+  const title = pageTitles[location.pathname] ?? "DevDesk";
+  const description =
+    pageDescriptions[location.pathname] ?? "IT Service Management";
+
+  return (
+    <header className="sticky top-0 z-20 flex h-20 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Open navigation menu"
+          onClick={onMenuClick}
+          className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 md:hidden"
+        >
+          <Menu size={22} />
+        </button>
+
+        <div>
+          <h2 className="text-lg font-semibold text-slate-800">
+            {title}
+          </h2>
+          <p className="hidden text-sm text-slate-500 sm:block">
+            {description}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 md:gap-5">
+        <div className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 lg:flex">
+          <Search size={17} className="text-slate-400" />
+          <span className="text-sm text-slate-400">Search...</span>
+          <kbd className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-500">
+            Ctrl K
+          </kbd>
+        </div>
+
+        <button
+          type="button"
+          aria-label="Notifications"
+          className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
+        >
+          <Bell size={21} />
+          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
+        </button>
+
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+          NF
+        </div>
+      </div>
+    </header>
+  );
+}
