@@ -1,12 +1,10 @@
-﻿import api from "../../lib/api";
+import api, { refreshAuthSession } from "../../lib/api";
 
 import type {
   AuthResponse,
   LoginCredentials,
   RegisterData,
 } from "../../types/auth";
-
-let refreshPromise: Promise<AuthResponse> | null = null;
 
 export async function login(
   credentials: LoginCredentials,
@@ -30,17 +28,14 @@ export async function register(
   return response.data;
 }
 
-export function refreshSession(): Promise<AuthResponse> {
-  if (!refreshPromise) {
-    refreshPromise = api
-      .post<AuthResponse>("/auth/refresh")
-      .then((response) => response.data)
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
+export async function refreshSession(): Promise<AuthResponse> {
+  const data = await refreshAuthSession();
 
-  return refreshPromise;
+  return {
+    success: true,
+    message: "Session refreshed successfully",
+    data,
+  };
 }
 
 export async function logout(): Promise<void> {

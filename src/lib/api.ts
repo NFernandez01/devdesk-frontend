@@ -1,4 +1,3 @@
-
 import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
@@ -22,8 +21,6 @@ const api = axios.create({
   },
 });
 
-// This separate client prevents the refresh request from triggering
-// the response interceptor recursively.
 const refreshClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   timeout: 10000,
@@ -33,6 +30,34 @@ const refreshClient = axios.create({
     Accept: "application/json",
   },
 });
+
+export function refreshAuthSession(): Promise<AuthResponse["data"]> {
+  if (!refreshPromise) {
+    refreshPromise = refreshClient
+      .post<AuthResponse>("/auth/refresh")
+      .then((response) => {
+        const session = response.data.data;
+
+        saveSession(session.token, session.user);
+
+        return session;
+      })
+      .catch((error: unknown) => {
+        clearSession();
+
+        window.dispatchEvent(
+          new Event("devdesk:session-expired"),
+        );
+
+        throw error;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
 
 api.interceptors.request.use(
   (config) => {
@@ -79,31 +104,8 @@ api.interceptors.response.use(
 
     originalRequest._retry = true;
 
-    if (!refreshPromise) {
-      refreshPromise = refreshClient
-        .post<AuthResponse>("/auth/refresh")
-        .then((response) => {
-          const session = response.data.data;
-
-          saveSession(session.token, session.user);
-
-          return session;
-        })
-        .catch((refreshError: unknown) => {
-          clearSession();
-          window.dispatchEvent(
-            new Event("devdesk:session-expired"),
-          );
-
-          throw refreshError;
-        })
-        .finally(() => {
-          refreshPromise = null;
-        });
-    }
-
     try {
-      const session = await refreshPromise;
+      const session = await refreshAuthSession();
 
       originalRequest.headers.Authorization =
         `Bearer ${session.token}`;
