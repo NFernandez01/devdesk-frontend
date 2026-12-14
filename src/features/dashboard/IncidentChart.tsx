@@ -1,7 +1,5 @@
-
 import {
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -10,26 +8,58 @@ import {
   YAxis,
 } from "recharts";
 
-const chartData = [
-  { day: "Mon", created: 12, resolved: 8 },
-  { day: "Tue", created: 18, resolved: 11 },
-  { day: "Wed", created: 14, resolved: 13 },
-  { day: "Thu", created: 22, resolved: 15 },
-  { day: "Fri", created: 17, resolved: 19 },
-  { day: "Sat", created: 9, resolved: 12 },
-  { day: "Sun", created: 11, resolved: 10 },
-];
+import type { Incident } from "../../types/incident";
 
-export default function IncidentChart() {
+interface IncidentChartProps {
+  incidents: Incident[];
+}
+
+function getDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+export default function IncidentChart({
+  incidents,
+}: IncidentChartProps) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const chartData = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (6 - index));
+
+    const dateKey = getDateKey(date);
+
+    const created = incidents.filter((incident) => {
+      const createdAt = new Date(incident.created_at);
+
+      return (
+        !Number.isNaN(createdAt.getTime()) &&
+        getDateKey(createdAt) === dateKey
+      );
+    }).length;
+
+    return {
+      day: date.toLocaleDateString("en-US", {
+        weekday: "short",
+      }),
+      created,
+    };
+  });
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="mb-6">
         <h2 className="text-lg font-semibold text-slate-900">
-          Incident overview
+          Incident activity
         </h2>
 
         <p className="mt-1 text-sm text-slate-500">
-          Created vs resolved incidents this week.
+          Incidents created during the last 7 days.
         </p>
       </div>
 
@@ -54,6 +84,7 @@ export default function IncidentChart() {
             />
 
             <YAxis
+              allowDecimals={false}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "#64748b", fontSize: 12 }}
@@ -67,31 +98,11 @@ export default function IncidentChart() {
               }}
             />
 
-            <Legend
-              verticalAlign="top"
-              align="right"
-              iconType="circle"
-              wrapperStyle={{
-                fontSize: "12px",
-                paddingBottom: "20px",
-              }}
-            />
-
             <Line
               type="monotone"
               dataKey="created"
-              name="Created"
+              name="Created incidents"
               stroke="#2563eb"
-              strokeWidth={3}
-              dot={{ r: 4 }}
-              activeDot={{ r: 6 }}
-            />
-
-            <Line
-              type="monotone"
-              dataKey="resolved"
-              name="Resolved"
-              stroke="#10b981"
               strokeWidth={3}
               dot={{ r: 4 }}
               activeDot={{ r: 6 }}

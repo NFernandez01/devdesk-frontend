@@ -1,9 +1,12 @@
-﻿import { lazy, Suspense } from "react";
+import { lazy, Suspense } from "react";
 import {
   Ticket,
   Clock,
   LoaderCircle,
   CheckCircle2,
+  AlertTriangle,
+  AlertCircle,
+  UserX,
 } from "lucide-react";
 
 import StatCard from "../../components/ui/StatCard";
@@ -15,26 +18,34 @@ const IncidentChart = lazy(() => import("./IncidentChart"));
 export default function DashboardPage() {
   const { incidents, isLoading, error } = useIncidents();
 
+  const activeIncidents = incidents.filter(
+    (incident) =>
+      incident.status === "open" ||
+      incident.status === "in_progress",
+  );
+
   const statistics = [
     {
       title: "Total incidents",
-      value: incidents.length,
-      description: "Incidents returned by the API",
+      value: isLoading || error ? "—" : incidents.length,
+      description: "Incidents in your workspace",
       icon: Ticket,
       iconColor: "text-blue-600",
       iconBackground: "bg-blue-50",
     },
     {
       title: "Open incidents",
-      value: incidents.filter((incident) => incident.status === "open").length,
-      description: "Waiting for assignment",
+      value: isLoading || error ? "—" : incidents.filter((incident) => incident.status === "open").length,
+      description: "Waiting for attention",
       icon: Clock,
       iconColor: "text-amber-600",
       iconBackground: "bg-amber-50",
     },
     {
       title: "In progress",
-      value: incidents.filter((incident) => incident.status === "in_progress").length,
+      value: isLoading || error ? "—" : incidents.filter(
+        (incident) => incident.status === "in_progress",
+      ).length,
       description: "Currently being handled",
       icon: LoaderCircle,
       iconColor: "text-violet-600",
@@ -42,13 +53,29 @@ export default function DashboardPage() {
     },
     {
       title: "Resolved",
-      value: incidents.filter((incident) => incident.status === "resolved").length,
-      description: "Successfully resolved",
+      value: isLoading || error ? "—" : incidents.filter(
+        (incident) =>
+          incident.status === "resolved" ||
+          incident.status === "closed",
+      ).length,
+      description: "Resolved or closed incidents",
       icon: CheckCircle2,
       iconColor: "text-emerald-600",
       iconBackground: "bg-emerald-50",
     },
   ];
+
+  const criticalIncidents = activeIncidents.filter(
+    (incident) => incident.priority === "critical",
+  ).length;
+
+  const highPriorityIncidents = activeIncidents.filter(
+    (incident) => incident.priority === "high",
+  ).length;
+
+  const unassignedIncidents = activeIncidents.filter(
+    (incident) => incident.assigned_to === null,
+  ).length;
 
   return (
     <div className="space-y-8">
@@ -84,15 +111,25 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
-          <Suspense
-            fallback={
-              <div className="flex h-72 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
-                Loading incident analytics...
-              </div>
-            }
-          >
-            <IncidentChart />
-          </Suspense>
+          {isLoading ? (
+            <div className="flex h-72 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
+              Loading incident analytics...
+            </div>
+          ) : error ? (
+            <div className="flex h-72 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-red-600">
+              Incident analytics unavailable.
+            </div>
+          ) : (
+            <Suspense
+              fallback={
+                <div className="flex h-72 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
+                  Loading incident analytics...
+                </div>
+              }
+            >
+              <IncidentChart incidents={incidents} />
+            </Suspense>
+          )}
         </div>
 
         <div className="xl:col-span-1">
@@ -101,31 +138,71 @@ export default function DashboardPage() {
               Quick summary
             </h2>
 
-            <div className="mt-6 space-y-6">
-              <div>
-                <p className="text-sm text-slate-500">Resolution rate</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">72%</p>
-                <div className="mt-2 h-2 rounded-full bg-slate-100">
-                  <div className="h-2 w-[72%] rounded-full bg-emerald-500" />
+            {isLoading ? (
+              <p className="mt-6 text-sm text-slate-500">
+                Loading incident summary...
+              </p>
+            ) : error ? (
+              <p className="mt-6 text-sm text-red-600">
+                Summary unavailable.
+              </p>
+            ) : (
+              <div className="mt-6 space-y-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className="text-red-600" size={20} />
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">
+                        Critical incidents
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Active incidents
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-2xl font-bold text-red-600">
+                    {criticalIncidents}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <AlertCircle className="text-orange-600" size={20} />
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">
+                        High priority
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Active incidents
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-2xl font-bold text-orange-600">
+                    {highPriorityIncidents}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <UserX className="text-amber-600" size={20} />
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">
+                        Unassigned
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Active incidents
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-2xl font-bold text-slate-900">
+                    {unassignedIncidents}
+                  </p>
                 </div>
               </div>
-
-              <div>
-                <p className="text-sm text-slate-500">Average response time</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">2.4h</p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Average across all incidents
-                </p>
-              </div>
-
-              <div>
-                <p className="text-sm text-slate-500">Critical incidents</p>
-                <p className="mt-1 text-2xl font-bold text-red-600">6</p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Require immediate attention
-                </p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
