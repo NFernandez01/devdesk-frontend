@@ -13,12 +13,14 @@ const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/incidents": "Incidents",
   "/users": "Users",
+  "/audit": "Audit log",
 };
 
 const pageDescriptions: Record<string, string> = {
   "/dashboard": "Overview of your support workspace",
   "/incidents": "Manage and monitor support incidents",
   "/users": "Manage your workspace users",
+  "/audit": "Administrative actions history",
 };
 
 export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: HeaderProps) {

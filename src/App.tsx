@@ -8,6 +8,8 @@ import DashboardPage from "./features/dashboard/DashboardPage";
 import IncidentsPage from "./features/incidents/IncidentsPage";
 import IncidentDetailPage from "./features/incidents/IncidentDetailPage";
 import UsersPage from "./features/users/UsersPage";
+import AuditLogPage from "./features/audit/AuditLogPage";
+import AdminRoute from "./features/auth/AdminRoute";
 
 import LoginPage from "./features/auth/LoginPage";
 import RegisterPage from "./features/auth/RegisterPage";
@@ -121,7 +123,10 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/incidents" element={<IncidentsPage />} />
           <Route path="/incidents/:id" element={<IncidentDetailPage />} />
-          <Route path="/users" element={<UsersPage />} />
+          <Route element={<AdminRoute />}>
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/audit" element={<AuditLogPage />} />
+          </Route>
         </Route>
       </Route>
 
