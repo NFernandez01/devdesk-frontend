@@ -6,6 +6,7 @@ import Header from "./components/layout/Header";
 
 import DashboardPage from "./features/dashboard/DashboardPage";
 import IncidentsPage from "./features/incidents/IncidentsPage";
+import IncidentDetailPage from "./features/incidents/IncidentDetailPage";
 import UsersPage from "./features/users/UsersPage";
 
 import LoginPage from "./features/auth/LoginPage";
@@ -119,6 +120,7 @@ function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/incidents" element={<IncidentsPage />} />
+          <Route path="/incidents/:id" element={<IncidentDetailPage />} />
           <Route path="/users" element={<UsersPage />} />
         </Route>
       </Route>

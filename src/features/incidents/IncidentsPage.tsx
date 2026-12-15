@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Search, X } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Plus, Search, X } from "lucide-react";
 
 import PaginationControls from "../../components/ui/PaginationControls";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
@@ -16,6 +16,7 @@ import {
 } from "../../lib/searchParams";
 import { useAuth } from "../auth/useAuth";
 import { getUsers } from "../users/userService";
+import CreateIncidentDialog from "./CreateIncidentDialog";
 import IncidentTable from "./IncidentTable";
 import { useIncidentList } from "./useIncidentList";
 import type { IncidentQuery, IncidentSort } from "./incidentService";
@@ -61,6 +62,8 @@ export default function IncidentsPage() {
   const isAdmin = user?.role === "admin";
 
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [showCreate, setShowCreate] = useState(false);
 
   // Estado de la página leído de la URL: se puede compartir el enlace y
   // sobrevive a una recarga.
@@ -264,14 +267,32 @@ export default function IncidentsPage() {
 
   return (
     <section className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Incidents
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Manage and monitor support incidents.
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Incidents
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Manage and monitor support incidents.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCreate(true)}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+        >
+          <Plus size={18} />
+          New incident
+        </button>
       </div>
+
+      {showCreate && (
+        <CreateIncidentDialog
+          onClose={() => setShowCreate(false)}
+          onCreated={(incident) => navigate(`/incidents/${incident.id}`)}
+        />
+      )}
 
       <IncidentTable
         incidents={incidents}

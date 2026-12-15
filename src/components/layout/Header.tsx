@@ -24,9 +24,11 @@ const pageDescriptions: Record<string, string> = {
 export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: HeaderProps) {
   const location = useLocation();
 
-  const title = pageTitles[location.pathname] ?? "DevDesk";
+  // Las subrutas (por ejemplo /incidents/42) usan el título de su sección.
+  const section = `/${location.pathname.split("/")[1] ?? ""}`;
+  const title = pageTitles[location.pathname] ?? pageTitles[section] ?? "DevDesk";
   const description =
-    pageDescriptions[location.pathname] ?? "IT Service Management";
+    pageDescriptions[location.pathname] ?? pageDescriptions[section] ?? "IT Service Management";
 
   return (
     <header className="sticky top-0 z-20 flex h-20 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
