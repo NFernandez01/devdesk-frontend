@@ -67,6 +67,23 @@ Start the development server:
 
 Only public configuration should be exposed through Vite environment variables. Never store secrets or private credentials in frontend environment variables.
 
+## Security Headers
+
+`vercel.json` sends these headers on every response:
+
+| Header | Purpose |
+|---|---|
+| `Content-Security-Policy` | Only scripts, styles and fonts from this site run or load; network requests can go only to this site and the DevDesk API. Blocks most injected (XSS) scripts and data exfiltration. |
+| `X-Frame-Options: DENY` and `frame-ancestors 'none'` | The app cannot be embedded in another site (clickjacking). |
+| `X-Content-Type-Options: nosniff` | Browsers use the declared file type instead of guessing it. |
+| `Referrer-Policy: strict-origin-when-cross-origin` | Other sites receive only the origin, never full URLs. |
+| `Permissions-Policy` | Disables camera, microphone, geolocation, payment and USB. |
+| `Cross-Origin-Opener-Policy: same-origin` | Pages opened from other sites cannot control this window. |
+
+**If `VITE_API_URL` changes, update `connect-src` in `vercel.json` too**, or every API request will be blocked. Adding an external script, font, image or analytics service also requires adding its domain to the policy.
+
+The policy does not allow `'unsafe-inline'`: do not add inline `<script>` or `<style>` tags. React's `style` prop is fine.
+
 ## Backend
 
 The frontend communicates with the DevDesk API hosted on AWS:
