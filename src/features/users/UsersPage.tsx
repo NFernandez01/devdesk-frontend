@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Users,
   UserPlus,
@@ -15,6 +16,15 @@ import {
   UserX,
 } from "lucide-react";
 
+import PaginationControls from "../../components/ui/PaginationControls";
+import { useDebouncedValue } from "../../lib/useDebouncedValue";
+import {
+  readLimit,
+  readOption,
+  readPage,
+  readText,
+  withParams,
+} from "../../lib/searchParams";
 import { useAuth } from "../auth/useAuth";
 import {
   createUser,
@@ -22,11 +32,16 @@ import {
   updateUserRole,
   updateUserStatus,
   type CreateUserData,
+  type UserQuery,
+  type UserSummary,
 } from "./userService";
 
+import type { Pagination } from "../../types/pagination";
 import type { User, UserRole } from "../../types/user";
 
-type RoleFilter = "all" | UserRole;
+const ROLES: UserRole[] = ["admin", "technician", "user"];
+const STATUSES = ["active", "inactive"] as const;
+const DEFAULTS = { page: 1, limit: 10 };
 
 const roleLabels: Record<UserRole, string> = {
   admin: "Administrator",
@@ -265,83 +280,113 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
 
+  const [params, setParams] = useSearchParams();
+
+  // Filtros y página guardados en la URL.
+  const page = readPage(params);
+  const limit = readLimit(params);
+  const roleFilter = readOption(params, "role", ROLES);
+  const statusFilter = readOption(params, "status", STATUSES);
+  const urlSearch = readText(params, "search");
+
+  const update = useCallback(
+    (changes: Record<string, string | number | undefined>) => {
+      setParams((current) => withParams(current, changes, DEFAULTS), { replace: true });
+    },
+    [setParams],
+  );
+
   const [users, setUsers] = useState<User[]>([]);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [summary, setSummary] = useState<UserSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pageError, setPageError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [searchInput, setSearchInput] = useState(urlSearch);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
+  // Cambia para volver a pedir la página actual (botón Refresh, alta de usuario).
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const loadUsers = useCallback(async (showLoader = true) => {
+  // La búsqueda llega a la URL cuando el usuario deja de tipear.
+  const debouncedSearch = useDebouncedValue(searchInput.trim());
+
+  useEffect(() => {
+    if (debouncedSearch !== urlSearch) {
+      update({ search: debouncedSearch });
+    }
+    // Solo reacciona a lo que el usuario escribió.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
+  const query = useMemo<UserQuery>(() => ({
+    page,
+    limit,
+    search: urlSearch || undefined,
+    role: roleFilter,
+    status: statusFilter,
+  }), [page, limit, urlSearch, roleFilter, statusFilter]);
+
+  useEffect(() => {
+    let active = true;
+
+    getUsers(query)
+      .then((result) => {
+        if (!active) return;
+        setPageError("");
+        setUsers(result.data);
+        setPagination(result.pagination);
+        setSummary(result.summary);
+
+        // Si la página ya no existe (por ejemplo, tras filtrar), ir a la última.
+        if (result.pagination.totalPages > 0 && query.page > result.pagination.totalPages) {
+          update({ page: result.pagination.totalPages });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setPageError(getErrorMessage(error));
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [query, reloadKey, update]);
+
+  const loadUsers = useCallback((showLoader = true) => {
     if (showLoader) {
       setIsLoading(true);
     } else {
       setIsRefreshing(true);
     }
 
-    setPageError("");
-
-    try {
-      const data = await getUsers();
-      setUsers(data);
-    } catch (error) {
-      setPageError(getErrorMessage(error));
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
+    setReloadKey((key) => key + 1);
   }, []);
 
-  useEffect(() => {
-    let active = true;
+  const statistics = summary ?? {
+    total: 0,
+    admins: 0,
+    technicians: 0,
+    active: 0,
+    inactive: 0,
+  };
 
-    getUsers()
-      .then((data) => {
-        if (active) setUsers(data);
-      })
-      .catch((error: unknown) => {
-        if (active) setPageError(getErrorMessage(error));
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const statistics = useMemo(() => ({
-    total: users.length,
-    admins: users.filter((item) => item.role === "admin").length,
-    technicians: users.filter((item) => item.role === "technician").length,
-    active: users.filter((item) => item.is_active).length,
-    inactive: users.filter((item) => !item.is_active).length,
-  }), [users]);
-
-  const filteredUsers = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-
-    return users.filter((item) => {
-      const matchesSearch =
-        !normalizedSearch ||
-        item.name.toLowerCase().includes(normalizedSearch) ||
-        item.email.toLowerCase().includes(normalizedSearch);
-
-      const matchesRole =
-        roleFilter === "all" || item.role === roleFilter;
-
-      return matchesSearch && matchesRole;
-    });
-  }, [users, search, roleFilter]);
+  const hasFilters = Boolean(urlSearch || roleFilter || statusFilter);
 
   async function handleCreateUser(data: CreateUserData): Promise<void> {
-    const newUser = await createUser(data);
+    await createUser(data);
 
-    setUsers((current) => [newUser, ...current]);
+    // Volver a la primera página (sin filtros) para ver la cuenta nueva y
+    // los totales actualizados.
+    setSearchInput("");
+    setParams(withParams(new URLSearchParams(), { limit }, DEFAULTS), { replace: true });
+    loadUsers(false);
     setShowCreateForm(false);
     setSuccessMessage("User created successfully.");
   }
@@ -373,6 +418,7 @@ export default function UsersPage() {
       );
 
       setSuccessMessage(`${updatedUser.name}'s role was updated.`);
+      loadUsers(false);
     } catch (error) {
       setPageError(getErrorMessage(error));
     } finally {
@@ -419,6 +465,7 @@ export default function UsersPage() {
       setSuccessMessage(
         `${updatedUser.name}'s account was ${action}d successfully.`,
       );
+      loadUsers(false);
     } catch (error) {
       setPageError(getErrorMessage(error));
     } finally {
@@ -543,7 +590,9 @@ export default function UsersPage() {
             <p className="mt-1 text-sm text-slate-500">
               {isLoading
                 ? "Loading users..."
-                : `${filteredUsers.length} of ${users.length} accounts`}
+                : hasFilters
+                  ? `${pagination?.totalItems ?? 0} matching of ${statistics.total} accounts`
+                  : `${statistics.total} accounts`}
             </p>
           </div>
 
@@ -552,8 +601,9 @@ export default function UsersPage() {
               <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                value={searchInput}
+                maxLength={100}
+                onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Search users..."
                 aria-label="Search users"
                 className="w-full rounded-lg border border-slate-300 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
@@ -561,15 +611,26 @@ export default function UsersPage() {
             </div>
 
             <select
-              value={roleFilter}
-              onChange={(event) => setRoleFilter(event.target.value as RoleFilter)}
+              value={roleFilter ?? ""}
+              onChange={(event) => update({ role: event.target.value })}
               aria-label="Filter by role"
               className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
-              <option value="all">All roles</option>
+              <option value="">All roles</option>
               <option value="admin">Administrators</option>
               <option value="technician">Technicians</option>
               <option value="user">Regular users</option>
+            </select>
+
+            <select
+              value={statusFilter ?? ""}
+              onChange={(event) => update({ status: event.target.value })}
+              aria-label="Filter by status"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </select>
 
             <button
@@ -621,7 +682,7 @@ export default function UsersPage() {
                     </button>
                   </td>
                 </tr>
-              ) : filteredUsers.length === 0 ? (
+              ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-16 text-center">
                     <Users size={26} className="mx-auto text-slate-300" />
@@ -634,7 +695,7 @@ export default function UsersPage() {
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((item) => {
+                users.map((item) => {
                   const isCurrentUser =
                     String(currentUser?.id) === String(item.id);
                   const isUpdating = updatingUserId === item.id;
@@ -748,6 +809,16 @@ export default function UsersPage() {
             </tbody>
           </table>
         </div>
+
+        {pagination && (
+          <PaginationControls
+            pagination={pagination}
+            itemLabel="users"
+            disabled={isLoading || isRefreshing}
+            onPageChange={(next) => update({ page: next })}
+            onLimitChange={(next) => update({ limit: next })}
+          />
+        )}
       </div>
 
       {showCreateForm && (

@@ -1,4 +1,5 @@
-﻿import { ArrowUpRight } from "lucide-react";
+﻿import type { ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import type {
@@ -12,6 +13,13 @@ interface IncidentTableProps {
   isLoading?: boolean;
   error?: string | null;
   limit?: number;
+  title?: string;
+  description?: string;
+  showViewAll?: boolean;
+  // Filtros arriba de la tabla y paginación abajo (página de incidentes).
+  toolbar?: ReactNode;
+  footer?: ReactNode;
+  emptyMessage?: string;
 }
 
 const statusStyles: Record<IncidentStatus, string> = {
@@ -40,6 +48,12 @@ export default function IncidentTable({
   isLoading = false,
   error = null,
   limit,
+  title = "Recent incidents",
+  description = "Latest support requests across your workspace.",
+  showViewAll = true,
+  toolbar,
+  footer,
+  emptyMessage = "No incidents found.",
 }: IncidentTableProps) {
   const navigate = useNavigate();
 
@@ -53,13 +67,14 @@ export default function IncidentTable({
       <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
-            Recent incidents
+            {title}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Latest support requests across your workspace.
+            {description}
           </p>
         </div>
 
+        {showViewAll && (
         <button
           type="button"
           onClick={() => navigate("/incidents")}
@@ -68,7 +83,10 @@ export default function IncidentTable({
           View all
           <ArrowUpRight size={16} />
         </button>
+        )}
       </div>
+
+      {toolbar}
 
       {isLoading ? (
         <div className="px-6 py-12 text-center text-sm text-slate-500">
@@ -80,7 +98,7 @@ export default function IncidentTable({
         </div>
       ) : displayedIncidents.length === 0 ? (
         <div className="px-6 py-12 text-center text-sm text-slate-500">
-          No incidents found.
+          {emptyMessage}
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -89,6 +107,7 @@ export default function IncidentTable({
               <tr>
                 <th className="px-6 py-4 font-semibold">Incident</th>
                 <th className="px-6 py-4 font-semibold">Created by</th>
+                <th className="px-6 py-4 font-semibold">Assigned to</th>
                 <th className="px-6 py-4 font-semibold">Priority</th>
                 <th className="px-6 py-4 font-semibold">Status</th>
                 <th className="px-6 py-4 font-semibold">Created</th>
@@ -114,6 +133,12 @@ export default function IncidentTable({
                     {incident.created_by}
                   </td>
 
+                  <td className="max-w-48 truncate px-6 py-4 text-sm text-slate-600">
+                    {incident.assigned_to ?? (
+                      <span className="text-slate-400">Unassigned</span>
+                    )}
+                  </td>
+
                   <td className="px-6 py-4">
                     <span className={`rounded-full px-3 py-1 text-xs font-medium ${priorityStyles[incident.priority]}`}>
                       {incident.priority}
@@ -135,6 +160,8 @@ export default function IncidentTable({
           </table>
         </div>
       )}
+
+      {footer}
     </section>
   );
 }
