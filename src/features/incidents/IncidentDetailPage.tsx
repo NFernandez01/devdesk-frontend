@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { getApiErrorMessage, getApiErrorStatus } from "../../lib/errors";
+import { readReturnTo } from "../../lib/returnTo";
 import { useAuth } from "../auth/useAuth";
 import { getUsers } from "../users/userService";
 import {
@@ -379,10 +380,13 @@ export default function IncidentDetailPage() {
 }
 
 function BackLink() {
+  const location = useLocation();
+  const back = readReturnTo(location.state);
+
   return (
-    <Link to="/incidents" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800">
+    <Link to={back.to} className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800">
       <ArrowLeft size={16} />
-      Back to incidents
+      {back.label}
     </Link>
   );
 }

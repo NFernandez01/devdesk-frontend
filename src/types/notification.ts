@@ -13,6 +13,7 @@ export interface AppNotification {
     to?: IncidentStatus;
     technicianId?: string;
     technicianName?: string | null;
+    previousTechnicianId?: string | null;
   };
   read_at: string | null;
   created_at: string;

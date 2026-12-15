@@ -36,6 +36,11 @@ function describe(notification: AppNotification, myId: string | undefined): stri
   const incident = `#${notification.incident_id} ${notification.incident_title ?? ""}`.trim();
 
   if (notification.type === "incident.assigned") {
+    // Al técnico anterior: se lo sacaron.
+    if (myId && notification.data.previousTechnicianId === myId) {
+      return `${notification.actor_name} reassigned ${incident} from you to ${notification.data.technicianName ?? "another technician"}`;
+    }
+
     const target =
       notification.data.technicianId === myId ? "you" : notification.data.technicianName ?? "a technician";
 

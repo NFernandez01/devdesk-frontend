@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { AlertCircle, LoaderCircle, ScrollText, X } from "lucide-react";
 
 import PaginationControls from "../../components/ui/PaginationControls";
@@ -98,6 +98,7 @@ interface Loaded {
 
 export default function AuditLogPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
 
   const page = readPage(params);
   const limit = readLimit(params);
@@ -261,7 +262,7 @@ export default function AuditLogPage() {
                     <td className="px-5 py-3.5 text-slate-700">{actionLabels[entry.action] ?? entry.action}</td>
                     <td className="max-w-56 px-5 py-3.5">
                       {entry.target_type === "incident" ? (
-                        <Link to={`/incidents/${entry.target_id}`} className="block truncate text-blue-600 hover:underline">
+                        <Link to={`/incidents/${entry.target_id}`} state={{ from: location.pathname + location.search }} className="block truncate text-blue-600 hover:underline">
                           #{entry.target_id} {entry.target_label ?? ""}
                         </Link>
                       ) : (

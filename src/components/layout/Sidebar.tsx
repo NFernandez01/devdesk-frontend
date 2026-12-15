@@ -14,6 +14,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { useAuth } from "../../features/auth/useAuth";
+import { getInitials } from "../../lib/initials";
 
 interface SidebarProps {
   onNavigate: () => void;
@@ -50,12 +51,7 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
   }
 
   const userName = user?.name ?? user?.email ?? "User";
-  const userInitials = userName
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const userInitials = getInitials(userName);
 
   return (
     <aside className="flex h-full w-64 flex-col overflow-y-auto bg-slate-950 text-slate-300">

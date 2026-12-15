@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import PaginationControls from "../../components/ui/PaginationControls";
+import { getInitials } from "../../lib/initials";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import {
   readLimit,
@@ -96,16 +97,6 @@ function getErrorMessage(error: unknown): string {
   }
 
   return "Something went wrong. Please try again.";
-}
-
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 }
 
 interface CreateUserFormProps {

@@ -1,6 +1,8 @@
 ﻿import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+import type { ReturnState } from "../../lib/returnTo";
 
 import type { Incident } from "../../types/incident";
 import {
@@ -37,6 +39,9 @@ export default function IncidentTable({
   emptyMessage = "No incidents found.",
 }: IncidentTableProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  // El detalle recibe de dónde se vino (con filtros) para su enlace "Volver".
+  const returnState: ReturnState = { from: location.pathname + location.search };
 
   const displayedIncidents =
     typeof limit === "number"
@@ -99,7 +104,7 @@ export default function IncidentTable({
               {displayedIncidents.map((incident) => (
                 <tr
                   key={incident.id}
-                  onClick={() => navigate(`/incidents/${incident.id}`)}
+                  onClick={() => navigate(`/incidents/${incident.id}`, { state: returnState })}
                   className="cursor-pointer transition hover:bg-slate-50"
                 >
                   <td className="max-w-md px-6 py-4">
@@ -109,6 +114,7 @@ export default function IncidentTable({
                     {/* Enlace real: se puede abrir con teclado o en otra pestaña. */}
                     <Link
                       to={`/incidents/${incident.id}`}
+                      state={returnState}
                       onClick={(event) => event.stopPropagation()}
                       className="mt-1 block truncate text-sm text-slate-700 hover:text-blue-700 hover:underline"
                     >
