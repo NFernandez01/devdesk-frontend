@@ -1,5 +1,6 @@
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -8,77 +9,66 @@ import {
   YAxis,
 } from "recharts";
 
-import type { Incident } from "../../types/incident";
+import type { IncidentActivityDay, StatsPeriod } from "../../types/stats";
 
 interface IncidentChartProps {
-  incidents: Incident[];
+  activity: IncidentActivityDay[];
+  days: StatsPeriod;
 }
 
-function getDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+// Paleta categórica validada (orden fijo): azul = creados, naranja = resueltos.
+// El naranja tiene poco contraste sobre blanco, por eso hay leyenda y tabla.
+const SERIES = {
+  created: { name: "Created", color: "#257de0" },
+  resolved: { name: "Resolved", color: "#f47230" },
+} as const;
 
-  return `${year}-${month}-${day}`;
+// La API devuelve "YYYY-MM-DD" ya en la zona del usuario: se arma la fecha
+// local sin pasar por UTC para no correr el día.
+function parseDay(date: string): Date {
+  const [year, month, day] = date.split("-").map(Number);
+
+  return new Date(year, month - 1, day);
 }
 
-export default function IncidentChart({
-  incidents,
-}: IncidentChartProps) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+function formatDay(date: string, days: StatsPeriod): string {
+  return parseDay(date).toLocaleDateString("en-US", days === 7 ? { weekday: "short" } : { month: "short", day: "numeric" });
+}
 
-  const chartData = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - (6 - index));
+function formatFullDay(date: string): string {
+  return parseDay(date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
 
-    const dateKey = getDateKey(date);
-
-    const created = incidents.filter((incident) => {
-      const createdAt = new Date(incident.created_at);
-
-      return (
-        !Number.isNaN(createdAt.getTime()) &&
-        getDateKey(createdAt) === dateKey
-      );
-    }).length;
-
-    return {
-      day: date.toLocaleDateString("en-US", {
-        weekday: "short",
-      }),
-      created,
-    };
-  });
+export default function IncidentChart({ activity, days }: IncidentChartProps) {
+  const totalCreated = activity.reduce((sum, day) => sum + day.created, 0);
+  const totalResolved = activity.reduce((sum, day) => sum + day.resolved, 0);
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Incident activity
-        </h2>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Incidents created during the last 7 days.
+      <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">Incident activity</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Created and resolved per day, last {days} days.
+          </p>
+        </div>
+        <p className="text-sm text-slate-500">
+          <span className="font-semibold text-slate-900">{totalCreated}</span> created ·{" "}
+          <span className="font-semibold text-slate-900">{totalResolved}</span> resolved
         </p>
       </div>
 
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={chartData}
-            margin={{ top: 5, right: 10, left: -20, bottom: 5 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="#e2e8f0"
-            />
+          <LineChart data={activity} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
 
             <XAxis
-              dataKey="day"
+              dataKey="date"
+              tickFormatter={(value: string) => formatDay(value, days)}
               axisLine={false}
               tickLine={false}
+              minTickGap={16}
               tick={{ fill: "#64748b", fontSize: 12 }}
               dy={10}
             />
@@ -91,25 +81,63 @@ export default function IncidentChart({
             />
 
             <Tooltip
-              contentStyle={{
-                borderRadius: "10px",
-                border: "1px solid #e2e8f0",
-                fontSize: "12px",
-              }}
+              labelFormatter={(value) => formatFullDay(String(value))}
+              cursor={{ stroke: "#94a3b8", strokeWidth: 1 }}
+              contentStyle={{ borderRadius: "10px", border: "1px solid #e2e8f0", fontSize: "12px", color: "#0f172a" }}
+              itemStyle={{ color: "#0f172a" }}
             />
 
-            <Line
-              type="monotone"
-              dataKey="created"
-              name="Created incidents"
-              stroke="#2563eb"
-              strokeWidth={3}
-              dot={{ r: 4 }}
-              activeDot={{ r: 6 }}
+            <Legend
+              verticalAlign="top"
+              align="right"
+              iconType="plainline"
+              height={28}
+              wrapperStyle={{ fontSize: "12px", color: "#475569" }}
             />
+
+            {(Object.keys(SERIES) as Array<keyof typeof SERIES>).map((key) => (
+              <Line
+                key={key}
+                type="linear"
+                dataKey={key}
+                name={SERIES[key].name}
+                stroke={SERIES[key].color}
+                strokeWidth={2}
+                isAnimationActive={false}
+                dot={days === 7 ? { r: 4, strokeWidth: 2, stroke: "#ffffff", fill: SERIES[key].color } : false}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: "#ffffff" }}
+              />
+            ))}
           </LineChart>
         </ResponsiveContainer>
       </div>
+
+      {/* Los mismos datos en una tabla: accesible sin depender del color. */}
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer font-medium text-slate-600 hover:text-slate-900">
+          View as table
+        </summary>
+        <div className="mt-3 max-h-64 overflow-y-auto rounded-lg border border-slate-200">
+          <table className="w-full text-left">
+            <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-4 py-2 font-semibold">Day</th>
+                <th className="px-4 py-2 text-right font-semibold">Created</th>
+                <th className="px-4 py-2 text-right font-semibold">Resolved</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-700">
+              {[...activity].reverse().map((day) => (
+                <tr key={day.date}>
+                  <td className="px-4 py-2">{formatFullDay(day.date)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{day.created}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{day.resolved}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 }

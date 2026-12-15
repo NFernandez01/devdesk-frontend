@@ -6,6 +6,7 @@ import type {
   IncidentStatus,
 } from "../../types/incident";
 import type { PaginatedResult, Pagination } from "../../types/pagination";
+import type { IncidentStats, StatsPeriod } from "../../types/stats";
 import type { UserRole } from "../../types/user";
 
 interface IncidentListResponse {
@@ -66,27 +67,22 @@ export async function listIncidents(
   };
 }
 
-const ALL_INCIDENTS_PAGE_SIZE = 100;
+interface IncidentStatsResponse {
+  success: boolean;
+  data: IncidentStats;
+}
 
 /**
- * Todos los incidentes visibles para el usuario, página por página.
- * Solo lo usa el dashboard para calcular sus números; la etapa de
- * estadísticas lo va a reemplazar por un endpoint que cuente en la base.
+ * Estadísticas del dashboard, calculadas por la API dentro del alcance del
+ * usuario. Los días se cuentan en la zona horaria del navegador.
  */
-export async function getIncidents(role: UserRole): Promise<Incident[]> {
-  const first = await listIncidents(role, { page: 1, limit: ALL_INCIDENTS_PAGE_SIZE });
+export async function getIncidentStats(days: StatsPeriod): Promise<IncidentStats> {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const response = await api.get<IncidentStatsResponse>("/incidents/stats", {
+    params: { days, ...(tz ? { tz } : {}) },
+  });
 
-  if (first.pagination.totalPages <= 1) {
-    return first.data;
-  }
-
-  const rest = await Promise.all(
-    Array.from({ length: first.pagination.totalPages - 1 }, (_, index) =>
-      listIncidents(role, { page: index + 2, limit: ALL_INCIDENTS_PAGE_SIZE }),
-    ),
-  );
-
-  return [...first.data, ...rest.flatMap((page) => page.data)];
+  return response.data.data;
 }
 
 interface IncidentResponse {
