@@ -1,7 +1,16 @@
-﻿import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+﻿import { useState, type SubmitEvent } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
-import { Headset, LockKeyhole, Mail, LoaderCircle } from "lucide-react";
+import {
+  Headset,
+  LockKeyhole,
+  Mail,
+  LoaderCircle,
+  ShieldCheck,
+  ArrowRight,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 
 import { useAuth } from "./useAuth";
 
@@ -13,8 +22,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
@@ -41,45 +51,62 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
-            <Headset size={28} />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080F1E] px-4 py-12">
+
+      {/* Background decoration */}
+      <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-blue-600/20 blur-[120px]" />
+      <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+
+      <div className="relative z-10 w-full max-w-[440px]">
+
+        {/* Brand */}
+        <div className="mb-9 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-xl shadow-blue-600/30">
+            <Headset size={30} strokeWidth={1.8} />
           </div>
 
-          <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-900">
-            Welcome to DevDesk
+          <h1 className="mt-5 text-3xl font-bold tracking-tight text-white">
+            DevDesk<span className="text-blue-400">.</span>
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
-            Sign in to manage your support workspace.
+          <p className="mt-2 text-sm text-slate-400">
+            IT Service Management Platform
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Sign in to your account
+        {/* Login card */}
+        <div className="rounded-3xl border border-white/10 bg-white p-8 shadow-2xl shadow-black/30 sm:p-10">
+
+          <div className="mb-8">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+              <ShieldCheck size={14} />
+              Secure workspace access
+            </div>
+
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              Welcome back
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Enter your credentials to continue.
+
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Sign in to access your workspace and manage your support operations.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+
+            {/* Email */}
             <div>
               <label
                 htmlFor="email"
-                className="mb-2 block text-sm font-medium text-slate-700"
+                className="mb-2 block text-sm font-semibold text-slate-700"
               >
                 Email address
               </label>
 
-              <div className="relative">
+              <div className="group relative">
                 <Mail
                   size={18}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-blue-600"
                 />
 
                 <input
@@ -91,55 +118,75 @@ export default function LoginPage() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                 />
               </div>
             </div>
 
+            {/* Password */}
             <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                Password
-              </label>
+              <div className="mb-2 flex items-center justify-between">
+                <label
+                  htmlFor="password"
+                  className="block text-sm font-semibold text-slate-700"
+                >
+                  Password
+                </label>
+              </div>
 
-              <div className="relative">
+              <div className="group relative">
                 <LockKeyhole
                   size={18}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-blue-600"
                 />
 
                 <input
                   id="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
                   minLength={12}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Enter your password"
-                  className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-12 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                 />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-blue-600 focus:outline-none focus:text-blue-600"
+                >
+                  {showPassword ? (
+                    <EyeOff size={19} />
+                  ) : (
+                    <Eye size={19} />
+                  )}
+                </button>
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">
-                Your password must contain at least 12 characters.
+
+              <p className="mt-2 text-xs text-slate-400">
+                Minimum 12 characters.
               </p>
             </div>
 
+            {/* Error */}
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-700"
               >
                 {error}
               </div>
             )}
 
+            {/* Submit */}
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl hover:shadow-blue-600/25 focus:outline-none focus:ring-4 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {isSubmitting ? (
                 <>
@@ -147,15 +194,46 @@ export default function LoginPage() {
                   Signing in...
                 </>
               ) : (
-                "Sign in"
+                <>
+                  Sign in to workspace
+                  <ArrowRight
+                    size={18}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </>
               )}
             </button>
           </form>
+
+          {/* Login link */}
+          <div className="mt-7 border-t border-slate-100 pt-6 text-center">
+            <p className="text-sm text-slate-500">
+              Don't have an account?{" "}
+              <Link
+                to="/register"
+                className="font-semibold text-blue-600 transition-colors hover:text-indigo-700"
+              >
+                Sign up
+              </Link>
+            </p>
+          </div>
+
+          {/* Security note */}
+          <div className="mt-7 flex items-center justify-center gap-2 border-t border-slate-100 pt-6 text-xs text-slate-400">
+            <LockKeyhole size={13} />
+            Your workspace is protected and secure.
+          </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          DevDesk IT Service Management
-        </p>
+        {/* Footer */}
+        <footer className="mt-7 text-center">
+          <p className="text-xs font-medium tracking-wide text-slate-500">
+            © {new Date().getFullYear()} DevDesk
+          </p>
+          <p className="mt-1 text-xs text-slate-600">
+            IT Service Management Platform
+          </p>
+        </footer>
       </div>
     </main>
   );

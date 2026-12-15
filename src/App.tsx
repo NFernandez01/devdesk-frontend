@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import Sidebar from "./components/layout/Sidebar";
@@ -14,15 +14,62 @@ import ProtectedRoute from "./features/auth/ProtectedRoute";
 import PublicRoute from "./features/auth/PublicRoute";
 
 function AppLayout() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia("(min-width: 48rem)").matches,
+  );
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const isSidebarOpen = isDesktop ? isDesktopSidebarOpen : isMobileSidebarOpen;
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 48rem)");
+
+    function handleChange(event: MediaQueryListEvent) {
+      setIsDesktop(event.matches);
+      setIsMobileSidebarOpen(false);
+    }
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (isDesktop || !isMobileSidebarOpen) return;
+
+    sidebarRef.current?.querySelector<HTMLButtonElement>("[data-sidebar-close]")?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        !(event.target instanceof Element && event.target.closest("dialog"))
+      ) {
+        setIsMobileSidebarOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isDesktop, isMobileSidebarOpen]);
 
   function closeSidebar() {
-    setIsSidebarOpen(false);
+    setIsMobileSidebarOpen(false);
+    if (!isDesktop && isMobileSidebarOpen) menuButtonRef.current?.focus();
+  }
+
+  function toggleSidebar() {
+    if (isDesktop) {
+      setIsDesktopSidebarOpen((open) => !open);
+    } else {
+      setIsMobileSidebarOpen((open) => !open);
+    }
   }
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      {isSidebarOpen && (
+      {isMobileSidebarOpen && !isDesktop && (
         <button
           type="button"
           aria-label="Close navigation menu"
@@ -32,15 +79,24 @@ function AppLayout() {
       )}
 
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-64 transition-transform duration-300 md:sticky md:top-0 md:translate-x-0 ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        ref={sidebarRef}
+        id="workspace-sidebar"
+        inert={!isSidebarOpen}
+        className={`fixed inset-y-0 left-0 z-40 h-dvh w-64 transition-transform duration-300 motion-reduce:transition-none md:sticky md:top-0 md:shrink-0 md:overflow-hidden md:translate-x-0 md:transition-[width] ${
+          isSidebarOpen
+            ? "translate-x-0 md:w-64"
+            : "-translate-x-full md:w-0"
         }`}
       >
-        <Sidebar onNavigate={closeSidebar} />
+        <Sidebar onNavigate={closeSidebar} onClose={closeSidebar} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
+        <Header
+          onMenuClick={toggleSidebar}
+          isMenuOpen={isSidebarOpen}
+          menuButtonRef={menuButtonRef}
+        />
 
         <main className="flex-1 p-4 md:p-8">
           <Outlet />
