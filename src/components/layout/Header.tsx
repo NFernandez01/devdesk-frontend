@@ -1,9 +1,12 @@
 
 import { Bell, Search, Menu } from "lucide-react";
+import type { RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
 interface HeaderProps {
   onMenuClick: () => void;
+  isMenuOpen: boolean;
+  menuButtonRef: RefObject<HTMLButtonElement | null>;
 }
 
 const pageTitles: Record<string, string> = {
@@ -18,7 +21,7 @@ const pageDescriptions: Record<string, string> = {
   "/users": "Manage your workspace users",
 };
 
-export default function Header({ onMenuClick }: HeaderProps) {
+export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: HeaderProps) {
   const location = useLocation();
 
   const title = pageTitles[location.pathname] ?? "DevDesk";
@@ -29,10 +32,13 @@ export default function Header({ onMenuClick }: HeaderProps) {
     <header className="sticky top-0 z-20 flex h-20 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
       <div className="flex items-center gap-3">
         <button
+          ref={menuButtonRef}
           type="button"
-          aria-label="Open navigation menu"
+          aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={isMenuOpen}
+          aria-controls="workspace-sidebar"
           onClick={onMenuClick}
-          className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 md:hidden"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         >
           <Menu size={22} />
         </button>
