@@ -3,7 +3,9 @@ import { Search, Menu } from "lucide-react";
 import type { RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
+import { useAuth } from "../../features/auth/useAuth";
 import NotificationBell from "../../features/notifications/NotificationBell";
+import { getInitials } from "../../lib/initials";
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -27,6 +29,8 @@ const pageDescriptions: Record<string, string> = {
 
 export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: HeaderProps) {
   const location = useLocation();
+  const { user } = useAuth();
+  const userName = user?.name ?? user?.email ?? "User";
 
   // Las subrutas (por ejemplo /incidents/42) usan el título de su sección.
   const section = `/${location.pathname.split("/")[1] ?? ""}`;
@@ -70,8 +74,13 @@ export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: Heade
 
         <NotificationBell />
 
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
-          NF
+        <div
+          title={userName}
+          aria-label={`Signed in as ${userName}`}
+          role="img"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700"
+        >
+          {getInitials(userName)}
         </div>
       </div>
     </header>
