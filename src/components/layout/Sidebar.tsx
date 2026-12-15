@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Ticket,
   Users,
+  ScrollText,
   Settings,
   Headset,
   LogOut,
@@ -19,10 +20,12 @@ interface SidebarProps {
   onClose: () => void;
 }
 
+// adminOnly: solo se muestra a administradores (la API igual rechaza al resto).
 const navigation = [
-  { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-  { label: "Incidents", path: "/incidents", icon: Ticket },
-  { label: "Users", path: "/users", icon: Users },
+  { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, adminOnly: false },
+  { label: "Incidents", path: "/incidents", icon: Ticket, adminOnly: false },
+  { label: "Users", path: "/users", icon: Users, adminOnly: true },
+  { label: "Audit log", path: "/audit", icon: ScrollText, adminOnly: true },
 ];
 
 export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
@@ -82,7 +85,7 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
           Workspace
         </p>
 
-        {navigation.map((item) => {
+        {navigation.filter((item) => !item.adminOnly || user?.role === "admin").map((item) => {
           const Icon = item.icon;
 
           return (

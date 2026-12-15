@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   CircleDot,
   LoaderCircle,
+  ScrollText,
   X,
 } from "lucide-react";
 
@@ -349,6 +350,16 @@ export default function IncidentDetailPage() {
                 </p>
               )}
             </div>
+
+            {canManage && (
+              <Link
+                to={`/audit?targetType=incident&targetId=${incident.id}`}
+                className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700"
+              >
+                <ScrollText size={15} />
+                View audit log
+              </Link>
+            )}
 
             <dl className="space-y-2 border-t border-slate-100 pt-4 text-sm">
               <div className="flex justify-between gap-3">
