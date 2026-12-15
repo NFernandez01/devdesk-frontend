@@ -20,4 +20,17 @@ export interface Incident {
   assigned_to: string | null;
   created_at: string;
   updated_at: string;
+  // Nombres que agrega la API en el listado y el detalle.
+  created_by_name?: string | null;
+  assigned_to_name?: string | null;
+}
+
+export interface IncidentHistoryEntry {
+  id: string;
+  incident_id: string;
+  changed_by: string;
+  changed_by_name: string;
+  old_status: IncidentStatus | null;
+  new_status: IncidentStatus;
+  changed_at: string;
 }

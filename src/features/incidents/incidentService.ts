@@ -1,6 +1,7 @@
 ﻿import api from "../../lib/api";
 import type {
   Incident,
+  IncidentHistoryEntry,
   IncidentPriority,
   IncidentStatus,
 } from "../../types/incident";
@@ -86,4 +87,67 @@ export async function getIncidents(role: UserRole): Promise<Incident[]> {
   );
 
   return [...first.data, ...rest.flatMap((page) => page.data)];
+}
+
+interface IncidentResponse {
+  success: boolean;
+  data: Incident;
+}
+
+interface IncidentHistoryResponse {
+  success: boolean;
+  data: IncidentHistoryEntry[];
+}
+
+export interface CreateIncidentData {
+  title: string;
+  description: string;
+  priority: IncidentPriority;
+}
+
+export async function getIncident(id: string): Promise<Incident> {
+  const response = await api.get<IncidentResponse>(`/incidents/${encodeURIComponent(id)}`);
+
+  return response.data.data;
+}
+
+export async function getIncidentHistory(id: string): Promise<IncidentHistoryEntry[]> {
+  const response = await api.get<IncidentHistoryResponse>(
+    `/incidents/${encodeURIComponent(id)}/history`,
+  );
+
+  return response.data.data;
+}
+
+export async function createIncident(data: CreateIncidentData): Promise<Incident> {
+  const response = await api.post<IncidentResponse>("/incidents", data);
+
+  return response.data.data;
+}
+
+export async function updateIncidentStatus(id: string, status: IncidentStatus): Promise<Incident> {
+  const response = await api.patch<IncidentResponse>(
+    `/incidents/${encodeURIComponent(id)}/status`,
+    { status },
+  );
+
+  return response.data.data;
+}
+
+export async function updateIncidentPriority(id: string, priority: IncidentPriority): Promise<Incident> {
+  const response = await api.patch<IncidentResponse>(
+    `/incidents/${encodeURIComponent(id)}/priority`,
+    { priority },
+  );
+
+  return response.data.data;
+}
+
+export async function assignIncident(id: string, technicianId: string): Promise<Incident> {
+  const response = await api.patch<IncidentResponse>(
+    `/incidents/${encodeURIComponent(id)}/assign`,
+    { technicianId },
+  );
+
+  return response.data.data;
 }
