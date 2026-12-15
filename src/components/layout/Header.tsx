@@ -1,7 +1,9 @@
 
-import { Bell, Search, Menu } from "lucide-react";
+import { Search, Menu } from "lucide-react";
 import type { RefObject } from "react";
 import { useLocation } from "react-router-dom";
+
+import NotificationBell from "../../features/notifications/NotificationBell";
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -66,14 +68,7 @@ export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: Heade
           </kbd>
         </div>
 
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
-        >
-          <Bell size={21} />
-          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
-        </button>
+        <NotificationBell />
 
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
           NF
