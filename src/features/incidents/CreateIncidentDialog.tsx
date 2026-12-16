@@ -25,20 +25,19 @@ export default function CreateIncidentDialog({ onClose, onCreated }: CreateIncid
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const titleRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Foco en el título solo al abrir.
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
     titleRef.current?.focus();
+    return () => {
+      dialog.close();
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
   }, []);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !isSubmitting) onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, isSubmitting]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,12 +65,17 @@ export default function CreateIncidentDialog({ onClose, onCreated }: CreateIncid
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="create-incident-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!isSubmitting) onClose();
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-950/50"
+    >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-incident-title"
-        className="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+        className="p-6"
       >
         <div className="mb-6 flex items-start justify-between">
           <div>
@@ -177,6 +181,6 @@ export default function CreateIncidentDialog({ onClose, onCreated }: CreateIncid
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -87,7 +87,46 @@ export default function IncidentTable({
           {emptyMessage}
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <ul className="divide-y divide-slate-100 lg:hidden">
+          {displayedIncidents.map((incident) => (
+            <li key={incident.id} className="space-y-4 p-5">
+              <div>
+                <p className="text-xs font-semibold text-blue-600">#{incident.id}</p>
+                <Link
+                  to={`/incidents/${incident.id}`}
+                  state={returnState}
+                  className="mt-1 block break-words text-sm font-semibold text-slate-900 hover:text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  {incident.title}
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className={`rounded-full px-3 py-1 font-medium ${priorityStyles[incident.priority]}`}>
+                  <span className="sr-only">Priority: </span>{priorityLabels[incident.priority]}
+                </span>
+                <span className={`rounded-full px-3 py-1 font-medium ${statusStyles[incident.status]}`}>
+                  <span className="sr-only">Status: </span>{statusLabels[incident.status]}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-3 text-xs">
+                <div className="min-w-0">
+                  <dt className="text-slate-500">Created by</dt>
+                  <dd className="mt-1 break-words font-medium text-slate-700">{incident.created_by_name ?? incident.created_by}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-slate-500">Assigned to</dt>
+                  <dd className="mt-1 break-words font-medium text-slate-700">{incident.assigned_to_name ?? incident.assigned_to ?? "Unassigned"}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Created</dt>
+                  <dd className="mt-1 font-medium text-slate-700">{new Date(incident.created_at).toLocaleDateString("en-US")}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
@@ -152,6 +191,7 @@ export default function IncidentTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {footer}

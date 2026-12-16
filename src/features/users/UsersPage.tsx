@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import PaginationControls from "../../components/ui/PaginationControls";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { getInitials } from "../../lib/initials";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import {
@@ -297,6 +298,11 @@ export default function UsersPage() {
   const [searchInput, setSearchInput] = useState(urlSearch);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
+  const [pendingRoleChange, setPendingRoleChange] = useState<{
+    user: User;
+    role: UserRole;
+  } | null>(null);
+  const [pendingStatusChange, setPendingStatusChange] = useState<User | null>(null);
   // Cambia para volver a pedir la página actual (botón Refresh, alta de usuario).
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -385,13 +391,17 @@ export default function UsersPage() {
   async function handleRoleChange(userId: string, role: UserRole) {
     const targetUser = users.find((item) => item.id === userId);
 
-    if (!targetUser || targetUser.role === role) return;
+    if (!targetUser || targetUser.role === role) {
+      setPendingRoleChange(null);
+      return;
+    }
 
     if (
       String(currentUser?.id) === String(userId) &&
       role !== "admin"
     ) {
       setPageError("You cannot change your own administrator role.");
+      setPendingRoleChange(null);
       return;
     }
 
@@ -414,6 +424,7 @@ export default function UsersPage() {
       setPageError(getErrorMessage(error));
     } finally {
       setUpdatingUserId(null);
+      setPendingRoleChange(null);
     }
   }
 
@@ -423,19 +434,12 @@ export default function UsersPage() {
 
     if (isCurrentUser) {
       setPageError("You cannot deactivate your own account.");
+      setPendingStatusChange(null);
       return;
     }
 
     const nextStatus = !targetUser.is_active;
     const action = nextStatus ? "reactivate" : "deactivate";
-
-    const confirmed = window.confirm(
-      nextStatus
-        ? `Are you sure you want to reactivate ${targetUser.name}'s account?`
-        : `Are you sure you want to deactivate ${targetUser.name}'s account? They will lose access immediately.`
-    );
-
-    if (!confirmed) return;
 
     setUpdatingUserId(targetUser.id);
     setPageError("");
@@ -461,6 +465,7 @@ export default function UsersPage() {
       setPageError(getErrorMessage(error));
     } finally {
       setUpdatingUserId(null);
+      setPendingStatusChange(null);
     }
   }
 
@@ -744,10 +749,10 @@ export default function UsersPage() {
                           value={item.role}
                           disabled={isUpdating || isCurrentUser || !item.is_active}
                           onChange={(event) =>
-                            void handleRoleChange(
-                              item.id,
-                              event.target.value as UserRole,
-                            )
+                            setPendingRoleChange({
+                              user: item,
+                              role: event.target.value as UserRole,
+                            })
                           }
                           aria-label={`Change role for ${item.name}`}
                           title={
@@ -757,7 +762,7 @@ export default function UsersPage() {
                                 ? "Reactivate this account to change its role"
                                 : "Change user role"
                           }
-                          className="max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none transition hover:border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                          className="cursor-pointer max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none transition hover:border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                         >
                           <option value="user">User</option>
                           <option value="technician">Technician</option>
@@ -769,7 +774,7 @@ export default function UsersPage() {
                         <button
                           type="button"
                           disabled={isUpdating || isCurrentUser}
-                          onClick={() => void handleStatusChange(item)}
+                          onClick={() => setPendingStatusChange(item)}
                           title={
                             isCurrentUser
                               ? "You cannot deactivate your own account"
@@ -816,6 +821,33 @@ export default function UsersPage() {
         <CreateUserForm
           onClose={() => setShowCreateForm(false)}
           onCreate={handleCreateUser}
+        />
+      )}
+      {pendingRoleChange && (
+        <ConfirmDialog
+          title="Change user role?"
+          description={`Are you sure you want to change ${pendingRoleChange.user.name}'s role from ${roleLabels[pendingRoleChange.user.role]} to ${roleLabels[pendingRoleChange.role]}?`}
+          confirmLabel="Change role"
+          isLoading={updatingUserId === pendingRoleChange.user.id}
+          loadingLabel="Changing role..."
+          icon={<ShieldCheck size={22} />}
+          onCancel={() => setPendingRoleChange(null)}
+          onConfirm={() => void handleRoleChange(pendingRoleChange.user.id, pendingRoleChange.role)}
+        />
+      )}
+      {pendingStatusChange && (
+        <ConfirmDialog
+          title={pendingStatusChange.is_active ? "Deactivate account?" : "Reactivate account?"}
+          description={pendingStatusChange.is_active
+            ? `Are you sure you want to deactivate ${pendingStatusChange.name}'s account? They will lose access immediately.`
+            : `Are you sure you want to reactivate ${pendingStatusChange.name}'s account?`}
+          confirmLabel={pendingStatusChange.is_active ? "Deactivate" : "Reactivate"}
+          isLoading={updatingUserId === pendingStatusChange.id}
+          loadingLabel={pendingStatusChange.is_active ? "Deactivating..." : "Reactivating..."}
+          icon={pendingStatusChange.is_active ? <UserX size={22} /> : <UserCheck size={22} />}
+          variant={pendingStatusChange.is_active ? "danger" : "primary"}
+          onCancel={() => setPendingStatusChange(null)}
+          onConfirm={() => void handleStatusChange(pendingStatusChange)}
         />
       )}
     </section>

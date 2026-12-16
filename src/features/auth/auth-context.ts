@@ -6,6 +6,7 @@ import type { User } from "../../types/user";
 import type {
   LoginCredentials,
   RegisterData,
+  ProfileData,
 } from "../../types/auth";
 
 export interface AuthContextType {
@@ -16,6 +17,7 @@ export interface AuthContextType {
   signIn: (credentials: LoginCredentials) => Promise<void>;
   signUp: (data: RegisterData) => Promise<void>;
   signOut: () => Promise<void>;
+  updateProfile: (data: ProfileData) => Promise<void>;
 }
 
 export const AuthContext = createContext<

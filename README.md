@@ -56,6 +56,7 @@ Start the development server:
 ## Production Build
 
     npm run lint
+    npm test
     npm run build
     npm run preview
 

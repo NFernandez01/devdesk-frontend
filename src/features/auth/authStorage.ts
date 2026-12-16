@@ -19,6 +19,10 @@ export function getToken(): string | null {
   return accessToken;
 }
 
+export function saveUser(user: User): void {
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
 export function getUser(): User | null {
   const storedUser = localStorage.getItem(USER_KEY);
 

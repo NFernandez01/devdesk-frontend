@@ -4,12 +4,11 @@ import {
   Ticket,
   Users,
   ScrollText,
-  Settings,
   Headset,
   LogOut,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import ConfirmDialog from "../ui/ConfirmDialog";
@@ -19,6 +18,7 @@ import { getInitials } from "../../lib/initials";
 interface SidebarProps {
   onNavigate: () => void;
   onClose: () => void;
+  hasUnsavedChanges: RefObject<boolean>;
 }
 
 // adminOnly: solo se muestra a administradores (la API igual rechaza al resto).
@@ -29,7 +29,7 @@ const navigation = [
   { label: "Audit log", path: "/audit", icon: ScrollText, adminOnly: true },
 ];
 
-export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
+export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: SidebarProps) {
   const [isSignOutOpen, setIsSignOutOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const signingOutRef = useRef(false);
@@ -103,25 +103,15 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
           );
         })}
 
-        <div className="!mt-10">
-          <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Preferences
-          </p>
-
-          <button
-            type="button"
-            onClick={onNavigate}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-400 transition hover:bg-slate-900 hover:text-white"
-          >
-            <Settings size={19} />
-            Settings
-          </button>
-        </div>
       </nav>
 
       <div className="shrink-0 border-t border-slate-800 p-4">
-        <div className="mb-4 flex items-center gap-3 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-700 font-semibold text-white">
+        <NavLink
+          to="/profile"
+          onClick={onNavigate}
+          className="mb-4 flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-700 font-semibold text-white">
             {userInitials}
           </div>
 
@@ -130,10 +120,10 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
               {userName}
             </p>
             <p className="text-xs text-slate-400">
-              {user?.role ?? "User"}
+              {user?.role ?? ""}
             </p>
           </div>
-        </div>
+        </NavLink>
 
         <button
           type="button"
@@ -148,7 +138,9 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
       {isSignOutOpen && (
         <ConfirmDialog
           title="Sign out of DevDesk?"
-          description="You'll need to sign in again to access your workspace."
+          description={hasUnsavedChanges.current
+            ? "Your unsaved profile changes will be lost. You'll need to sign in again to access your workspace."
+            : "You'll need to sign in again to access your workspace."}
           confirmLabel="Sign out"
           isLoading={isSigningOut}
           loadingLabel="Signing out..."
