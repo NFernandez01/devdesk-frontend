@@ -5,6 +5,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { ReturnState } from "../../lib/returnTo";
 
 import type { Incident } from "../../types/incident";
+import { useNow } from "../../lib/useNow";
+import SlaBadge from "../sla/SlaBadge";
 import {
   priorityLabels,
   priorityStyles,
@@ -40,6 +42,7 @@ export default function IncidentTable({
 }: IncidentTableProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const now = useNow();
   // El detalle recibe de dónde se vino (con filtros) para su enlace "Volver".
   const returnState: ReturnState = { from: location.pathname + location.search };
 
@@ -108,6 +111,7 @@ export default function IncidentTable({
                 <span className={`rounded-full px-3 py-1 font-medium ${statusStyles[incident.status]}`}>
                   <span className="sr-only">Status: </span>{statusLabels[incident.status]}
                 </span>
+                <SlaBadge incident={incident} now={now} />
               </div>
               <dl className="grid grid-cols-2 gap-3 text-xs">
                 <div className="min-w-0">
@@ -135,6 +139,7 @@ export default function IncidentTable({
                 <th className="px-6 py-4 font-semibold">Assigned to</th>
                 <th className="px-6 py-4 font-semibold">Priority</th>
                 <th className="px-6 py-4 font-semibold">Status</th>
+                <th className="px-6 py-4 font-semibold">SLA</th>
                 <th className="px-6 py-4 font-semibold">Created</th>
               </tr>
             </thead>
@@ -181,6 +186,10 @@ export default function IncidentTable({
                     <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[incident.status]}`}>
                       {statusLabels[incident.status]}
                     </span>
+                  </td>
+
+                  <td className="px-6 py-4">
+                    {incident.sla ? <SlaBadge incident={incident} now={now} /> : <span className="text-sm text-slate-400">—</span>}
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">

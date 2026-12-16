@@ -5,6 +5,8 @@ import {
   Users,
   ScrollText,
   Headset,
+  Inbox,
+  Gauge,
   LogOut,
   UserRound,
   ChevronsUpDown,
@@ -16,6 +18,8 @@ import { NavLink, useNavigate } from "react-router-dom";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { useAuth } from "../../features/auth/useAuth";
 import { getInitials } from "../../lib/initials";
+import { useQueueCounts } from "../../features/queues/useQueueCounts";
+import type { UserRole } from "../../types/user";
 
 interface SidebarProps {
   onNavigate: () => void;
@@ -23,12 +27,14 @@ interface SidebarProps {
   hasUnsavedChanges: RefObject<boolean>;
 }
 
-// adminOnly: solo se muestra a administradores (la API igual rechaza al resto).
-const navigation = [
-  { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, adminOnly: false },
-  { label: "Incidents", path: "/incidents", icon: Ticket, adminOnly: false },
-  { label: "Users", path: "/users", icon: Users, adminOnly: true },
-  { label: "Audit log", path: "/audit", icon: ScrollText, adminOnly: true },
+// roles: a quién se muestra (la API igual rechaza al resto). Sin roles, a todos.
+const navigation: { label: string; path: string; icon: typeof Ticket; roles?: UserRole[] }[] = [
+  { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { label: "Incidents", path: "/incidents", icon: Ticket },
+  { label: "Work queues", path: "/queues", icon: Inbox, roles: ["admin", "technician"] },
+  { label: "Users", path: "/users", icon: Users, roles: ["admin"] },
+  { label: "SLA policies", path: "/sla", icon: Gauge, roles: ["admin"] },
+  { label: "Audit log", path: "/audit", icon: ScrollText, roles: ["admin"] },
 ];
 
 export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: SidebarProps) {
@@ -41,6 +47,9 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  // Incidentes vencidos: se marcan en "Work queues" como alerta.
+  const { counts } = useQueueCounts();
+  const overdue = counts?.overdue ?? 0;
 
   useEffect(() => {
     if (!isSignOutOpen && restoreAccountFocusRef.current) {
@@ -122,7 +131,7 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
           Workspace
         </p>
 
-        {navigation.filter((item) => !item.adminOnly || user?.role === "admin").map((item) => {
+        {navigation.filter((item) => !item.roles || (user?.role !== undefined && item.roles.includes(user.role))).map((item) => {
           const Icon = item.icon;
 
           return (
@@ -139,7 +148,13 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
               }
             >
               <Icon size={19} />
-              {item.label}
+              <span className="flex-1">{item.label}</span>
+              {item.path === "/queues" && overdue > 0 && (
+                <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">
+                  {overdue > 99 ? "99+" : overdue}
+                  <span className="sr-only"> overdue</span>
+                </span>
+              )}
             </NavLink>
           );
         })}

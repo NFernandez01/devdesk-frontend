@@ -26,4 +26,17 @@ export interface IncidentStats {
     averageHours: number | null;
     medianHours: number | null;
   };
+  // Cumplimiento del SLA en el período (compliance: % a tiempo, o null si no
+  // hubo nada que medir) y estado actual de los activos.
+  sla: {
+    firstResponse: SlaCompliance;
+    resolution: SlaCompliance;
+    active: { overdue: number; atRisk: number };
+  };
+}
+
+export interface SlaCompliance {
+  total: number;
+  inTime: number;
+  compliance: number | null;
 }

@@ -9,6 +9,9 @@ import IncidentsPage from "./features/incidents/IncidentsPage";
 import IncidentDetailPage from "./features/incidents/IncidentDetailPage";
 import UsersPage from "./features/users/UsersPage";
 import AuditLogPage from "./features/audit/AuditLogPage";
+import QueuesPage from "./features/queues/QueuesPage";
+import SlaPoliciesPage from "./features/sla/SlaPoliciesPage";
+import StaffRoute from "./features/auth/StaffRoute";
 import AdminRoute from "./features/auth/AdminRoute";
 import ProfilePage from "./features/auth/ProfilePage";
 
@@ -126,9 +129,13 @@ const router = createBrowserRouter(
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/incidents" element={<IncidentsPage />} />
           <Route path="/incidents/:id" element={<IncidentDetailPage />} />
+          <Route element={<StaffRoute />}>
+            <Route path="/queues" element={<QueuesPage />} />
+          </Route>
           <Route element={<AdminRoute />}>
             <Route path="/users" element={<UsersPage />} />
             <Route path="/audit" element={<AuditLogPage />} />
+            <Route path="/sla" element={<SlaPoliciesPage />} />
           </Route>
         </Route>
       </Route>

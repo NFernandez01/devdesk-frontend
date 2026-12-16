@@ -15,6 +15,7 @@ import { readReturnTo } from "../../lib/returnTo";
 import { useAuth } from "../auth/useAuth";
 import { getUsers } from "../users/userService";
 import IncidentComments from "./IncidentComments";
+import IncidentSlaPanel from "../sla/IncidentSlaPanel";
 import {
   assignIncident,
   getIncident,
@@ -386,6 +387,8 @@ export default function IncidentDetailPage() {
               </div>
             </dl>
           </div>
+
+          {incident.sla && <IncidentSlaPanel sla={incident.sla} />}
         </aside>
       </div>
     </section>

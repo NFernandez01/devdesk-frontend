@@ -4,9 +4,10 @@ export type AuditAction =
   | "user.status_change"
   | "incident.status_change"
   | "incident.priority_change"
-  | "incident.assign";
+  | "incident.assign"
+  | "sla.policy_update";
 
-export type AuditTargetType = "user" | "incident";
+export type AuditTargetType = "user" | "incident" | "sla_policy";
 
 export interface AuditLogEntry {
   id: string;
