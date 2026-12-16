@@ -1,6 +1,9 @@
 import type { IncidentStatus } from "./incident";
 
-export type NotificationType = "incident.status_changed" | "incident.assigned";
+export type NotificationType =
+  | "incident.status_changed"
+  | "incident.assigned"
+  | "incident.commented";
 
 export interface AppNotification {
   id: string;
@@ -14,6 +17,8 @@ export interface AppNotification {
     technicianId?: string;
     technicianName?: string | null;
     previousTechnicianId?: string | null;
+    commentId?: string;
+    excerpt?: string;
   };
   read_at: string | null;
   created_at: string;

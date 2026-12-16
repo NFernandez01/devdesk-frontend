@@ -34,3 +34,13 @@ export interface IncidentHistoryEntry {
   new_status: IncidentStatus;
   changed_at: string;
 }
+
+export interface IncidentComment {
+  id: string;
+  incident_id: string;
+  author_id: string;
+  author_name: string;
+  author_role: "admin" | "technician" | "user";
+  body: string;
+  created_at: string;
+}
