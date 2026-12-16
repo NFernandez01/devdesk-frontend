@@ -6,9 +6,11 @@ import {
   ScrollText,
   Headset,
   LogOut,
+  UserRound,
+  ChevronsUpDown,
   X,
 } from "lucide-react";
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import ConfirmDialog from "../ui/ConfirmDialog";
@@ -32,9 +34,48 @@ const navigation = [
 export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: SidebarProps) {
   const [isSignOutOpen, setIsSignOutOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const signingOutRef = useRef(false);
+  const restoreAccountFocusRef = useRef(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isSignOutOpen && restoreAccountFocusRef.current) {
+      restoreAccountFocusRef.current = false;
+      accountButtonRef.current?.focus();
+    }
+  }, [isSignOutOpen]);
+
+  useEffect(() => {
+    if (!isAccountOpen) return;
+
+    function closeOutside(event: Event) {
+      if (event.target instanceof Node && !accountRef.current?.contains(event.target)) {
+        setIsAccountOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsAccountOpen(false);
+        accountButtonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isAccountOpen]);
 
   async function handleSignOut() {
     if (signingOutRef.current) return;
@@ -105,34 +146,61 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
 
       </nav>
 
-      <div className="shrink-0 border-t border-slate-800 p-4">
-        <NavLink
-          to="/profile"
-          onClick={onNavigate}
-          className="mb-4 flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-700 font-semibold text-white">
-            {userInitials}
-          </div>
-
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-white">
-              {userName}
-            </p>
-            <p className="text-xs text-slate-400">
-              {user?.role ?? ""}
-            </p>
-          </div>
-        </NavLink>
-
+      <div ref={accountRef} className="relative shrink-0 border-t border-slate-800 p-4">
         <button
+          ref={accountButtonRef}
           type="button"
-          onClick={() => setIsSignOutOpen(true)}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-900 hover:text-white"
+          aria-expanded={isAccountOpen}
+          aria-controls={isAccountOpen ? "account-options" : undefined}
+          onClick={() => setIsAccountOpen((open) => !open)}
+          className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
         >
-          <LogOut size={18} />
-          Sign out
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-700 font-semibold text-white">
+            {userInitials}
+          </span>
+
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-white">
+              {userName}
+            </span>
+            <span className="block text-xs text-slate-400">
+              {user?.role ?? ""}
+            </span>
+          </span>
+          <ChevronsUpDown size={16} className="shrink-0 text-slate-400" aria-hidden="true" />
         </button>
+
+        {isAccountOpen && (
+          <div
+            id="account-options"
+            role="group"
+            aria-label="Account options"
+            className="absolute bottom-full left-4 right-4 z-10 mb-2 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-xl"
+          >
+            <NavLink
+              to="/profile"
+              onClick={() => {
+                setIsAccountOpen(false);
+                onNavigate();
+              }}
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400"
+            >
+              <UserRound size={18} aria-hidden="true" />
+              Edit profile
+            </NavLink>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAccountOpen(false);
+                setIsSignOutOpen(true);
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400"
+            >
+              <LogOut size={18} aria-hidden="true" />
+              Sign out
+            </button>
+          </div>
+        )}
       </div>
 
       {isSignOutOpen && (
@@ -146,7 +214,10 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
           loadingLabel="Signing out..."
           icon={<LogOut size={22} />}
           variant="danger"
-          onCancel={() => setIsSignOutOpen(false)}
+          onCancel={() => {
+            restoreAccountFocusRef.current = true;
+            setIsSignOutOpen(false);
+          }}
           onConfirm={handleSignOut}
         />
       )}
