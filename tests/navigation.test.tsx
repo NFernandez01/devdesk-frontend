@@ -27,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("opens the profile from the sidebar account link", async () => {
+it("opens the profile and confirms sign out from the account menu", async () => {
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: () => {},
@@ -37,12 +37,25 @@ it("opens the profile from the sidebar account link", async () => {
   render(<App />);
   expect(await screen.findByRole("heading", { name: "Dashboard page" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
-  await user.click(screen.getByRole("link", { name: /Alex Morgan/ }));
+  const accountButton = screen.getByRole("button", { name: /Alex Morgan/ });
+  expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  await user.click(accountButton);
+  expect(accountButton.getAttribute("aria-expanded")).toBe("true");
+  await user.click(screen.getByRole("link", { name: "Edit profile" }));
   expect(await screen.findByRole("heading", { name: "Personal information" })).toBeTruthy();
   expect(screen.getByText("Manage your account and security")).toBeTruthy();
   await user.type(screen.getByLabelText("Full name"), " Jr");
+  await user.click(accountButton);
   await user.click(screen.getByRole("button", { name: "Sign out" }));
   const dialog = screen.getByRole("dialog", { name: "Sign out of DevDesk?" });
   expect(within(dialog).getByText(/unsaved profile changes will be lost/i)).toBeTruthy();
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(accountButton);
+  await user.click(accountButton);
+  await user.keyboard("{Escape}");
+  expect(accountButton.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(accountButton);
+  await user.click(accountButton);
+  await user.click(screen.getByRole("heading", { name: "Personal information" }));
+  expect(accountButton.getAttribute("aria-expanded")).toBe("false");
 });
