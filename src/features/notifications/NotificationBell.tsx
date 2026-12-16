@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, CheckCheck, LoaderCircle, MessageSquare, RefreshCw, UserCheck } from "lucide-react";
+import { AlarmClock, Bell, CheckCheck, LoaderCircle, MessageSquare, RefreshCw, TimerOff, UserCheck } from "lucide-react";
 
 import { useAuth } from "../auth/useAuth";
 import { statusLabels } from "../incidents/incidentLabels";
@@ -45,6 +45,17 @@ function describe(notification: AppNotification, myId: string | undefined): stri
       notification.data.technicianId === myId ? "you" : notification.data.technicianName ?? "a technician";
 
     return `${notification.actor_name} assigned ${incident} to ${target}`;
+  }
+
+  if (notification.type === "incident.sla_warning" || notification.type === "incident.sla_breached") {
+    const target = notification.data.target === "first_response" ? "First response" : "Resolution";
+    const due = notification.data.dueAt
+      ? ` (${new Intl.DateTimeFormat("en", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(notification.data.dueAt))})`
+      : "";
+
+    return notification.type === "incident.sla_breached"
+      ? `SLA breached: ${target.toLowerCase()} for ${incident} is overdue${due}`
+      : `${target} for ${incident} is due soon${due}`;
   }
 
   if (notification.type === "incident.commented") {
@@ -243,6 +254,10 @@ export default function NotificationBell() {
                           <UserCheck size={16} />
                         ) : item.type === "incident.commented" ? (
                           <MessageSquare size={15} />
+                        ) : item.type === "incident.sla_breached" ? (
+                          <TimerOff size={15} />
+                        ) : item.type === "incident.sla_warning" ? (
+                          <AlarmClock size={15} />
                         ) : (
                           <RefreshCw size={15} />
                         )}

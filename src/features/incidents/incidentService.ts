@@ -4,7 +4,10 @@ import type {
   IncidentComment,
   IncidentHistoryEntry,
   IncidentPriority,
+  IncidentQueue,
   IncidentStatus,
+  QueueCounts,
+  SlaPolicy,
 } from "../../types/incident";
 import type { PaginatedResult, Pagination } from "../../types/pagination";
 import type { IncidentStats, StatsPeriod } from "../../types/stats";
@@ -16,7 +19,8 @@ interface IncidentListResponse {
   pagination: Pagination;
 }
 
-export type IncidentSort = "created_at" | "updated_at" | "priority";
+// sla_due: próximo vencimiento pendiente del SLA (resueltos al final).
+export type IncidentSort = "created_at" | "updated_at" | "priority" | "sla_due";
 
 export interface IncidentQuery {
   page: number;
@@ -26,6 +30,7 @@ export interface IncidentQuery {
   search?: string;
   assignedTo?: string;
   unassigned?: boolean;
+  queue?: IncidentQueue;
   // ISO 8601: desde (inclusive) y hasta (exclusive).
   createdFrom?: string;
   createdTo?: string;
@@ -89,6 +94,33 @@ export async function getIncidentStats(days: StatsPeriod): Promise<IncidentStats
 interface IncidentResponse {
   success: boolean;
   data: Incident;
+}
+
+/**
+ * Cuántos incidentes hay en cada cola (admin: todos; técnico: los suyos).
+ */
+export async function getQueueCounts(): Promise<QueueCounts> {
+  const response = await api.get<{ success: boolean; data: QueueCounts }>("/incidents/queues");
+
+  return response.data.data;
+}
+
+export async function getSlaPolicies(): Promise<SlaPolicy[]> {
+  const response = await api.get<{ success: boolean; data: SlaPolicy[] }>("/sla/policies");
+
+  return response.data.data;
+}
+
+export async function updateSlaPolicy(
+  priority: IncidentPriority,
+  times: { firstResponseMinutes: number; resolutionMinutes: number },
+): Promise<SlaPolicy> {
+  const response = await api.patch<{ success: boolean; data: SlaPolicy }>(
+    `/sla/policies/${encodeURIComponent(priority)}`,
+    times,
+  );
+
+  return response.data.data;
 }
 
 interface IncidentHistoryResponse {

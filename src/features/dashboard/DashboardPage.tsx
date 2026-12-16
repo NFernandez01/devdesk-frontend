@@ -1,8 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
+  AlarmClock,
   AlertCircle,
   AlertTriangle,
+  Gauge,
+  MessageSquareReply,
+  TimerOff,
   CheckCircle2,
   Clock,
   LoaderCircle,
@@ -19,7 +23,7 @@ import { getIncidentStats } from "../incidents/incidentService";
 import { INCIDENT_PRIORITIES, priorityLabels } from "../incidents/incidentLabels";
 import { useIncidentList } from "../incidents/useIncidentList";
 import type { IncidentQuery } from "../incidents/incidentService";
-import type { IncidentStats, StatsPeriod } from "../../types/stats";
+import type { IncidentStats, SlaCompliance, StatsPeriod } from "../../types/stats";
 
 const IncidentChart = lazy(() => import("./IncidentChart"));
 
@@ -44,6 +48,19 @@ function formatDuration(hours: number | null): string {
   if (hours < 48) return `${hours.toFixed(1)} h`;
 
   return `${(hours / 24).toFixed(1)} days`;
+}
+
+// Porcentaje de cumplimiento: verde desde 90 %, ámbar desde 75 %, rojo debajo.
+function complianceTone(value: number | null): string {
+  if (value === null) return "text-slate-900";
+  if (value >= 90) return "text-emerald-600";
+  if (value >= 75) return "text-amber-600";
+  return "text-red-600";
+}
+
+function complianceDetail(item: SlaCompliance | undefined, days: number): string {
+  if (!item || item.total === 0) return `Nothing measured in ${days} days`;
+  return `${item.inTime} of ${item.total} on time`;
 }
 
 const RECENT_QUERY: IncidentQuery = { page: 1, limit: 5, sortBy: "created_at", order: "desc" };
@@ -129,6 +146,48 @@ export default function DashboardPage() {
     },
   ];
 
+  // Las colas son de soporte: el usuario común ve los números sin enlaces.
+  const isStaff = user?.role === "admin" || user?.role === "technician";
+  const overdue = stats?.sla.active.overdue ?? 0;
+  const atRisk = stats?.sla.active.atRisk ?? 0;
+
+  const slaItems = [
+    {
+      key: "first-response",
+      label: "First response on time",
+      value: stats ? (stats.sla.firstResponse.compliance === null ? "—" : `${stats.sla.firstResponse.compliance}%`) : "—",
+      tone: complianceTone(stats?.sla.firstResponse.compliance ?? null),
+      detail: complianceDetail(stats?.sla.firstResponse, days),
+      icon: MessageSquareReply,
+    },
+    {
+      key: "resolution",
+      label: "Resolved on time",
+      value: stats ? (stats.sla.resolution.compliance === null ? "—" : `${stats.sla.resolution.compliance}%`) : "—",
+      tone: complianceTone(stats?.sla.resolution.compliance ?? null),
+      detail: complianceDetail(stats?.sla.resolution, days),
+      icon: Gauge,
+    },
+    {
+      key: "overdue",
+      label: "Overdue now",
+      value: show(overdue),
+      tone: overdue > 0 ? "text-red-600" : "text-slate-900",
+      detail: "Active, past an SLA due date",
+      icon: TimerOff,
+      queue: "overdue",
+    },
+    {
+      key: "at-risk",
+      label: "Due soon",
+      value: show(atRisk),
+      tone: atRisk > 0 ? "text-amber-600" : "text-slate-900",
+      detail: "Active, in the last 25% of the time",
+      icon: AlarmClock,
+      queue: "at_risk",
+    },
+  ];
+
   const maxPriority = Math.max(1, ...INCIDENT_PRIORITIES.map((priority) => stats?.active.byPriority[priority] ?? 0));
 
   return (
@@ -169,6 +228,60 @@ export default function DashboardPage() {
         </div>
 
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+      </section>
+
+      {isStaff && overdue > 0 && (
+        <div role="status" className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center">
+          <TimerOff size={19} className="shrink-0" />
+          <p className="flex-1">
+            <strong>{overdue}</strong> {overdue === 1 ? "incident is" : "incidents are"} past their SLA
+            {atRisk > 0 && <> and <strong>{atRisk}</strong> {atRisk === 1 ? "is" : "are"} due soon</>}.
+          </p>
+          <Link to="/queues?queue=overdue" className="font-semibold underline underline-offset-2">
+            Open overdue queue
+          </Link>
+        </div>
+      )}
+
+      <section aria-labelledby="sla-summary" className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-end">
+          <div>
+            <h2 id="sla-summary" className="text-lg font-semibold text-slate-900">Service levels</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              SLA compliance for targets completed in the last {days} days, and active incidents right now.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {slaItems.map((item) => {
+            const Icon = item.icon;
+            const content = (
+              <>
+                <p className="flex items-center gap-2 text-sm font-medium text-slate-500">
+                  <Icon size={16} aria-hidden="true" />
+                  {item.label}
+                </p>
+                <p className={`mt-2 text-3xl font-bold tabular-nums tracking-tight ${item.tone}`}>{item.value}</p>
+                <p className="mt-1 text-xs text-slate-400">{item.detail}</p>
+              </>
+            );
+
+            return isStaff && item.queue ? (
+              <Link
+                key={item.key}
+                to={`/queues?queue=${item.queue}`}
+                className="block rounded-lg border border-slate-100 p-4 transition hover:border-blue-200 hover:bg-slate-50"
+              >
+                {content}
+              </Link>
+            ) : (
+              <div key={item.key} className="rounded-lg border border-slate-100 p-4">
+                {content}
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">

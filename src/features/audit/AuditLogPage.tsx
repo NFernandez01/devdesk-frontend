@@ -14,6 +14,7 @@ import {
   withParams,
 } from "../../lib/searchParams";
 import { priorityLabels, statusLabels } from "../incidents/incidentLabels";
+import { formatPolicyMinutes } from "../sla/slaLabels";
 import { getAuditLogs, type AuditQuery } from "./auditService";
 import type { AuditAction, AuditLogEntry, AuditTargetType } from "../../types/audit";
 import type { IncidentPriority, IncidentStatus } from "../../types/incident";
@@ -26,9 +27,10 @@ const ACTIONS: AuditAction[] = [
   "incident.status_change",
   "incident.priority_change",
   "incident.assign",
+  "sla.policy_update",
 ];
 
-const TARGET_TYPES: AuditTargetType[] = ["user", "incident"];
+const TARGET_TYPES: AuditTargetType[] = ["user", "incident", "sla_policy"];
 
 const actionLabels: Record<AuditAction, string> = {
   "user.create": "User created",
@@ -37,7 +39,20 @@ const actionLabels: Record<AuditAction, string> = {
   "incident.status_change": "Incident status changed",
   "incident.priority_change": "Incident priority changed",
   "incident.assign": "Technician assigned",
+  "sla.policy_update": "SLA policy changed",
 };
+
+// Minutos de una política, del detalle de auditoría.
+const minutes = (value: unknown) =>
+  typeof value === "number" ? formatPolicyMinutes(value) : "—";
+
+function describePolicyChange(details: Record<string, unknown>): string {
+  const from = (details.from ?? {}) as Record<string, unknown>;
+  const to = (details.to ?? {}) as Record<string, unknown>;
+  const priority = priorityLabels[details.priority as IncidentPriority] ?? text(details.priority);
+
+  return `${priority}: first response ${minutes(from.firstResponseMinutes)} → ${minutes(to.firstResponseMinutes)}, resolution ${minutes(from.resolutionMinutes)} → ${minutes(to.resolutionMinutes)}`;
+}
 
 const roleLabels: Record<string, string> = {
   admin: "Administrator",
@@ -69,6 +84,8 @@ function describeChange(entry: AuditLogEntry): string {
       return `${priorityLabels[details.from as IncidentPriority] ?? text(details.from)} → ${priorityLabels[details.to as IncidentPriority] ?? text(details.to)}`;
     case "incident.assign":
       return `${text(details.fromName) || "Unassigned"} → ${text(details.toName) || `#${text(details.to)}`}`;
+    case "sla.policy_update":
+      return describePolicyChange(details);
     default:
       return "";
   }
@@ -185,9 +202,10 @@ export default function AuditLogPage() {
             aria-label="Filter by target"
             className={fieldClass}
           >
-            <option value="">Users and incidents</option>
+            <option value="">All targets</option>
             <option value="user">Users</option>
             <option value="incident">Incidents</option>
+            <option value="sla_policy">SLA policies</option>
           </select>
 
           <label className="flex items-center gap-2 text-sm text-slate-500">
@@ -264,6 +282,10 @@ export default function AuditLogPage() {
                       {entry.target_type === "incident" ? (
                         <Link to={`/incidents/${entry.target_id}`} state={{ from: location.pathname + location.search }} className="block truncate text-blue-600 hover:underline">
                           #{entry.target_id} {entry.target_label ?? ""}
+                        </Link>
+                      ) : entry.target_type === "sla_policy" ? (
+                        <Link to="/sla" className="block truncate text-blue-600 hover:underline">
+                          SLA policy
                         </Link>
                       ) : (
                         <span className="block truncate text-slate-700">

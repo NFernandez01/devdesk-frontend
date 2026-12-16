@@ -3,7 +3,9 @@ import type { IncidentStatus } from "./incident";
 export type NotificationType =
   | "incident.status_changed"
   | "incident.assigned"
-  | "incident.commented";
+  | "incident.commented"
+  | "incident.sla_warning"
+  | "incident.sla_breached";
 
 export interface AppNotification {
   id: string;
@@ -19,6 +21,9 @@ export interface AppNotification {
     previousTechnicianId?: string | null;
     commentId?: string;
     excerpt?: string;
+    // Avisos de SLA: qué objetivo y cuándo vence.
+    target?: "first_response" | "resolution";
+    dueAt?: string;
   };
   read_at: string | null;
   created_at: string;
