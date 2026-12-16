@@ -1,5 +1,5 @@
 ﻿import { useEffect, useRef, useState } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from "react-router-dom";
 
 import Sidebar from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
@@ -10,6 +10,7 @@ import IncidentDetailPage from "./features/incidents/IncidentDetailPage";
 import UsersPage from "./features/users/UsersPage";
 import AuditLogPage from "./features/audit/AuditLogPage";
 import AdminRoute from "./features/auth/AdminRoute";
+import ProfilePage from "./features/auth/ProfilePage";
 
 import LoginPage from "./features/auth/LoginPage";
 import RegisterPage from "./features/auth/RegisterPage";
@@ -24,6 +25,7 @@ function AppLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const hasUnsavedProfileChanges = useRef(false);
   const isSidebarOpen = isDesktop ? isDesktopSidebarOpen : isMobileSidebarOpen;
 
   useEffect(() => {
@@ -91,7 +93,7 @@ function AppLayout() {
             : "-translate-x-full md:w-0"
         }`}
       >
-        <Sidebar onNavigate={closeSidebar} onClose={closeSidebar} />
+        <Sidebar onNavigate={closeSidebar} onClose={closeSidebar} hasUnsavedChanges={hasUnsavedProfileChanges} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -102,16 +104,16 @@ function AppLayout() {
         />
 
         <main className="flex-1 p-4 md:p-8">
-          <Outlet />
+          <Outlet context={hasUnsavedProfileChanges} />
         </main>
       </div>
     </div>
   );
 }
 
-function App() {
-  return (
-    <Routes>
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -121,6 +123,7 @@ function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/incidents" element={<IncidentsPage />} />
           <Route path="/incidents/:id" element={<IncidentDetailPage />} />
           <Route element={<AdminRoute />}>
@@ -131,8 +134,12 @@ function App() {
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
+    </>,
+  ),
+);
+
+function App() {
+  return <RouterProvider router={router} />;
 }
 
 export default App;

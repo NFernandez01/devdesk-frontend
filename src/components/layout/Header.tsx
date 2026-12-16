@@ -1,5 +1,5 @@
 
-import { Search, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import type { RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -18,6 +18,7 @@ const pageTitles: Record<string, string> = {
   "/incidents": "Incidents",
   "/users": "Users",
   "/audit": "Audit log",
+  "/profile": "My profile",
 };
 
 const pageDescriptions: Record<string, string> = {
@@ -25,6 +26,7 @@ const pageDescriptions: Record<string, string> = {
   "/incidents": "Manage and monitor support incidents",
   "/users": "Manage your workspace users",
   "/audit": "Administrative actions history",
+  "/profile": "Manage your account and security",
 };
 
 export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: HeaderProps) {
@@ -64,14 +66,6 @@ export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: Heade
       </div>
 
       <div className="flex items-center gap-3 md:gap-5">
-        <div className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 lg:flex">
-          <Search size={17} className="text-slate-400" />
-          <span className="text-sm text-slate-400">Search...</span>
-          <kbd className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-500">
-            Ctrl K
-          </kbd>
-        </div>
-
         <NotificationBell />
 
         <div

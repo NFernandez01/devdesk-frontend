@@ -4,7 +4,9 @@ import type {
   AuthResponse,
   LoginCredentials,
   RegisterData,
+  ProfileData,
 } from "../../types/auth";
+import type { User } from "../../types/user";
 
 export async function login(
   credentials: LoginCredentials,
@@ -40,4 +42,9 @@ export async function refreshSession(): Promise<AuthResponse> {
 
 export async function logout(): Promise<void> {
   await api.post("/auth/logout");
+}
+
+export async function updateProfile(data: ProfileData): Promise<User> {
+  const response = await api.patch<{ data: User }>("/auth/profile", data);
+  return response.data.data;
 }

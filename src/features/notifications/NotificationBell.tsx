@@ -172,7 +172,7 @@ export default function NotificationBell() {
         aria-controls="notifications-panel"
         className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
       >
-        <Bell size={21} />
+        <Bell size={21}  className="cursor-pointer"/>
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white">
             {badge}

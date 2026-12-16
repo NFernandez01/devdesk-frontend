@@ -11,6 +11,10 @@ export interface RegisterData {
   password: string;
 }
 
+export type ProfileData =
+  | { name: string; email: string; currentPassword?: never; newPassword?: never }
+  | { currentPassword: string; newPassword: string; name?: never; email?: never };
+
 export interface AuthResponse {
   success: boolean;
   message: string;

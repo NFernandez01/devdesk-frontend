@@ -10,17 +10,20 @@ import {
   register,
   refreshSession,
   logout,
+  updateProfile as updateProfileRequest,
 } from "./authService";
 
 import { AuthContext } from "./auth-context";
 import {
   clearSession,
   saveSession,
+  saveUser,
 } from "./authStorage";
 
 import type {
   LoginCredentials,
   RegisterData,
+  ProfileData,
 } from "../../types/auth";
 
 import type { User } from "../../types/user";
@@ -120,6 +123,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
+  async function updateProfile(data: ProfileData): Promise<void> {
+    const updatedUser = await updateProfileRequest(data);
+    saveUser(updatedUser);
+    setUser(updatedUser);
+  }
+
   const value = {
     user,
     isAuthenticated: Boolean(user),
@@ -127,6 +136,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     signIn,
     signUp,
     signOut,
+    updateProfile,
   };
 
   return (
