@@ -1,6 +1,7 @@
 ﻿import api from "../../lib/api";
 import type {
   Incident,
+  IncidentComment,
   IncidentHistoryEntry,
   IncidentPriority,
   IncidentStatus,
@@ -110,6 +111,33 @@ export async function getIncident(id: string): Promise<Incident> {
 export async function getIncidentHistory(id: string): Promise<IncidentHistoryEntry[]> {
   const response = await api.get<IncidentHistoryResponse>(
     `/incidents/${encodeURIComponent(id)}/history`,
+  );
+
+  return response.data.data;
+}
+
+interface IncidentCommentsResponse {
+  success: boolean;
+  data: IncidentComment[];
+}
+
+interface IncidentCommentResponse {
+  success: boolean;
+  data: IncidentComment;
+}
+
+export async function getIncidentComments(id: string): Promise<IncidentComment[]> {
+  const response = await api.get<IncidentCommentsResponse>(
+    `/incidents/${encodeURIComponent(id)}/comments`,
+  );
+
+  return response.data.data;
+}
+
+export async function addIncidentComment(id: string, body: string): Promise<IncidentComment> {
+  const response = await api.post<IncidentCommentResponse>(
+    `/incidents/${encodeURIComponent(id)}/comments`,
+    { body },
   );
 
   return response.data.data;

@@ -14,6 +14,7 @@ import { getApiErrorMessage, getApiErrorStatus } from "../../lib/errors";
 import { readReturnTo } from "../../lib/returnTo";
 import { useAuth } from "../auth/useAuth";
 import { getUsers } from "../users/userService";
+import IncidentComments from "./IncidentComments";
 import {
   assignIncident,
   getIncident,
@@ -238,6 +239,18 @@ export default function IncidentDetailPage() {
               {incident.description}
             </p>
           </div>
+
+          <IncidentComments
+            incidentId={incident.id}
+            currentUserId={user?.id === undefined ? undefined : String(user.id)}
+            closed={incident.status === "closed"}
+            onCommentAdded={() => {
+              // Un comentario cambia "Last update": se refresca en segundo plano.
+              void load(id).then((result) => {
+                if (result.incident) setLoaded(result);
+              });
+            }}
+          />
 
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Status history</h2>

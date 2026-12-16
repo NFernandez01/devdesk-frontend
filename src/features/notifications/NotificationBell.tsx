@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, CheckCheck, LoaderCircle, RefreshCw, UserCheck } from "lucide-react";
+import { Bell, CheckCheck, LoaderCircle, MessageSquare, RefreshCw, UserCheck } from "lucide-react";
 
 import { useAuth } from "../auth/useAuth";
 import { statusLabels } from "../incidents/incidentLabels";
@@ -45,6 +45,12 @@ function describe(notification: AppNotification, myId: string | undefined): stri
       notification.data.technicianId === myId ? "you" : notification.data.technicianName ?? "a technician";
 
     return `${notification.actor_name} assigned ${incident} to ${target}`;
+  }
+
+  if (notification.type === "incident.commented") {
+    const excerpt = notification.data.excerpt ? `: "${notification.data.excerpt}"` : "";
+
+    return `${notification.actor_name} commented on ${incident}${excerpt}`;
   }
 
   const to = notification.data.to ? statusLabels[notification.data.to] : "a new status";
@@ -144,7 +150,11 @@ export default function NotificationBell() {
     }
 
     setOpen(false);
-    navigate(`/incidents/${notification.incident_id}`);
+    navigate(
+      notification.type === "incident.commented"
+        ? `/incidents/${notification.incident_id}#comments`
+        : `/incidents/${notification.incident_id}`,
+    );
   }
 
   function markAll() {
@@ -229,7 +239,13 @@ export default function NotificationBell() {
                       className={`flex w-full gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ${item.read_at ? "" : "bg-blue-50/50"}`}
                     >
                       <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${item.read_at ? "bg-slate-100 text-slate-400" : "bg-blue-100 text-blue-600"}`}>
-                        {item.type === "incident.assigned" ? <UserCheck size={16} /> : <RefreshCw size={15} />}
+                        {item.type === "incident.assigned" ? (
+                          <UserCheck size={16} />
+                        ) : item.type === "incident.commented" ? (
+                          <MessageSquare size={15} />
+                        ) : (
+                          <RefreshCw size={15} />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className={`block text-sm ${item.read_at ? "text-slate-600" : "font-medium text-slate-800"}`}>
