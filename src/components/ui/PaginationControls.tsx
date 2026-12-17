@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { PAGE_SIZE_OPTIONS, type Pagination } from "../../types/pagination";
 
@@ -6,6 +7,7 @@ interface PaginationControlsProps {
   pagination: Pagination;
   onPageChange: (page: number) => void;
   onLimitChange: (limit: number) => void;
+  /** Nombre de los elementos ya traducido ("incidentes"). */
   itemLabel?: string;
   disabled?: boolean;
 }
@@ -33,9 +35,11 @@ export default function PaginationControls({
   pagination,
   onPageChange,
   onLimitChange,
-  itemLabel = "results",
+  itemLabel,
   disabled = false,
 }: PaginationControlsProps) {
+  const { t } = useTranslation();
+  const items = itemLabel ?? t("pagination.items.results");
   const { page, limit, totalItems, totalPages } = pagination;
 
   const first = totalItems === 0 ? 0 : (page - 1) * limit + 1;
@@ -49,32 +53,32 @@ export default function PaginationControls({
       <div className="flex items-center gap-3 text-sm text-slate-500">
         <span>
           {totalItems === 0
-            ? `No ${itemLabel}`
-            : `Showing ${first}–${last} of ${totalItems} ${itemLabel}`}
+            ? t("pagination.none", { items })
+            : t("pagination.showing", { first, last, total: totalItems, items })}
         </span>
 
         <select
           value={limit}
           disabled={disabled}
           onChange={(event) => onLimitChange(Number(event.target.value))}
-          aria-label="Results per page"
+          aria-label={t("pagination.perPageLabel")}
           className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         >
           {PAGE_SIZE_OPTIONS.map((size) => (
             <option key={size} value={size}>
-              {size} per page
+              {t("pagination.perPage", { size })}
             </option>
           ))}
         </select>
       </div>
 
       {totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex items-center gap-1">
+        <nav aria-label={t("pagination.label")} className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => onPageChange(page - 1)}
             disabled={disabled || !pagination.hasPreviousPage}
-            aria-label="Previous page"
+            aria-label={t("pagination.previous")}
             className={`${buttonClass} border-slate-200 text-slate-600 hover:bg-slate-50`}
           >
             <ChevronLeft size={16} />
@@ -107,7 +111,7 @@ export default function PaginationControls({
             type="button"
             onClick={() => onPageChange(page + 1)}
             disabled={disabled || !pagination.hasNextPage}
-            aria-label="Next page"
+            aria-label={t("pagination.next")}
             className={`${buttonClass} border-slate-200 text-slate-600 hover:bg-slate-50`}
           >
             <ChevronRight size={16} />

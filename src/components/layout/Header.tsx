@@ -15,7 +15,7 @@ interface HeaderProps {
 }
 
 // Secciones con título propio en el encabezado.
-const sections = ["dashboard", "incidents", "users", "audit", "profile"] as const;
+const sections = ["dashboard", "incidents", "queues", "users", "sla", "audit", "profile"] as const;
 type Section = (typeof sections)[number];
 
 function toSection(segment: string | undefined): Section | undefined {

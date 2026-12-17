@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -10,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 
+import { useFormatters } from "../../i18n/format";
 import { getApiErrorMessage, getApiErrorStatus } from "../../lib/errors";
 import { readReturnTo } from "../../lib/returnTo";
 import { useAuth } from "../auth/useAuth";
@@ -26,9 +28,7 @@ import {
 import {
   INCIDENT_PRIORITIES,
   INCIDENT_STATUSES,
-  priorityLabels,
   priorityStyles,
-  statusLabels,
   statusStyles,
 } from "./incidentLabels";
 import type {
@@ -48,26 +48,14 @@ interface Loaded {
   error: string | null;
 }
 
-function formatDateTime(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return new Intl.DateTimeFormat("en", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
 const selectClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
 
 export default function IncidentDetailPage() {
   const { id = "" } = useParams();
   const { user } = useAuth();
+  const { t } = useTranslation();
+  const { dateTime: formatDateTime } = useFormatters();
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [technicians, setTechnicians] = useState<User[]>([]);
@@ -94,11 +82,11 @@ export default function IncidentDetailPage() {
         history: [],
         error:
           status === 404 || status === 400
-            ? "This incident does not exist or you do not have access to it."
-            : getApiErrorMessage(error, "Unable to load this incident."),
+            ? t("incident.detail.notFound")
+            : getApiErrorMessage(error, t("incident.detail.loadError")),
       };
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let active = true;
@@ -183,7 +171,7 @@ export default function IncidentDetailPage() {
   // Si el técnico asignado ya no está activo, igual se muestra en el selector.
   const assigneeOptions =
     incident.assigned_to && !technicians.some((item) => String(item.id) === String(incident.assigned_to))
-      ? [{ id: String(incident.assigned_to), name: `${incident.assigned_to_name ?? incident.assigned_to} (inactive)`, disabled: true }]
+      ? [{ id: String(incident.assigned_to), name: t("incident.detail.inactive", { name: incident.assigned_to_name ?? incident.assigned_to }), disabled: true }]
       : [];
 
   return (
@@ -192,21 +180,21 @@ export default function IncidentDetailPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-blue-600">Incident #{incident.id}</p>
+          <p className="text-sm font-semibold text-blue-600">{t("incident.detail.heading", { id: incident.id })}</p>
           <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-slate-900">
             {incident.title}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Opened by {incident.created_by_name ?? incident.created_by} on {formatDateTime(incident.created_at)}
+            {t("incident.detail.openedBy", { name: incident.created_by_name ?? incident.created_by, date: formatDateTime(incident.created_at) })}
           </p>
         </div>
 
         <div className="flex shrink-0 gap-2">
           <span className={`rounded-full px-3 py-1 text-xs font-medium ${priorityStyles[incident.priority]}`}>
-            {priorityLabels[incident.priority]}
+            {t(`incident.priority.${incident.priority}`)}
           </span>
           <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[incident.status]}`}>
-            {statusLabels[incident.status]}
+            {t(`incident.status.${incident.status}`)}
           </span>
         </div>
       </div>
@@ -215,7 +203,7 @@ export default function IncidentDetailPage() {
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <AlertCircle size={19} className="mt-0.5 shrink-0" />
           <span className="flex-1">{actionError}</span>
-          <button type="button" onClick={() => setActionError("")} aria-label="Dismiss error" className="rounded p-1 hover:bg-red-100">
+          <button type="button" onClick={() => setActionError("")} aria-label={t("incident.detail.dismissError")} className="rounded p-1 hover:bg-red-100">
             <X size={16} />
           </button>
         </div>
@@ -225,7 +213,7 @@ export default function IncidentDetailPage() {
         <div role="status" className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
           <CheckCircle2 size={19} />
           <span className="flex-1">{successMessage}</span>
-          <button type="button" onClick={() => setSuccessMessage("")} aria-label="Dismiss message" className="rounded p-1 hover:bg-emerald-100">
+          <button type="button" onClick={() => setSuccessMessage("")} aria-label={t("incident.detail.dismissMessage")} className="rounded p-1 hover:bg-emerald-100">
             <X size={16} />
           </button>
         </div>
@@ -234,7 +222,7 @@ export default function IncidentDetailPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Description</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">{t("incident.detail.description")}</h2>
             {/* React escapa el texto: el contenido del usuario nunca se interpreta como HTML. */}
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
               {incident.description}
@@ -254,13 +242,17 @@ export default function IncidentDetailPage() {
           />
 
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Status history</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">{t("incident.detail.history")}</h2>
             <ol className="mt-4 space-y-4">
               <li className="flex gap-3">
                 <CircleDot size={18} className="mt-0.5 shrink-0 text-slate-400" />
                 <div className="text-sm">
                   <p className="text-slate-700">
-                    <span className="font-medium">{incident.created_by_name ?? incident.created_by}</span> opened the incident
+                    <Trans
+                      i18nKey="incident.detail.historyOpened"
+                      values={{ name: incident.created_by_name ?? incident.created_by }}
+                      components={{ name: <span className="font-medium" /> }}
+                    />
                   </p>
                   <p className="text-xs text-slate-400">{formatDateTime(incident.created_at)}</p>
                 </div>
@@ -270,13 +262,15 @@ export default function IncidentDetailPage() {
                   <CircleDot size={18} className="mt-0.5 shrink-0 text-blue-500" />
                   <div className="text-sm">
                     <p className="text-slate-700">
-                      <span className="font-medium">{entry.changed_by_name}</span> changed the status
-                      {entry.old_status && (
-                        <>
-                          {" "}from <span className="font-medium">{statusLabels[entry.old_status]}</span>
-                        </>
-                      )}{" "}
-                      to <span className="font-medium">{statusLabels[entry.new_status]}</span>
+                      <Trans
+                        i18nKey={entry.old_status ? "incident.detail.historyChangedFrom" : "incident.detail.historyChanged"}
+                        values={{
+                          name: entry.changed_by_name,
+                          from: entry.old_status ? t(`incident.status.${entry.old_status}`) : "",
+                          to: t(`incident.status.${entry.new_status}`),
+                        }}
+                        components={{ name: <span className="font-medium" />, status: <span className="font-medium" /> }}
+                      />
                     </p>
                     <p className="text-xs text-slate-400">{formatDateTime(entry.changed_at)}</p>
                   </div>
@@ -288,55 +282,55 @@ export default function IncidentDetailPage() {
 
         <aside className="space-y-6">
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Details</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">{t("incident.detail.details")}</h2>
 
             <div>
               <label htmlFor="incident-status" className="mb-1.5 flex items-center gap-2 text-sm font-medium text-slate-700">
-                Status
+                {t("incident.detail.status")}
                 {savingField === "status" && <LoaderCircle size={14} className="animate-spin text-blue-600" />}
               </label>
               <select
                 id="incident-status"
                 value={incident.status}
                 disabled={!canChangeStatus || savingField !== null}
-                title={canChangeStatus ? undefined : "Only an administrator or the assigned technician can change the status"}
+                title={canChangeStatus ? undefined : t("incident.detail.statusLocked")}
                 onChange={(event) => {
                   const status = event.target.value as IncidentStatus;
-                  void runAction("status", () => updateIncidentStatus(incident.id, status), `Status changed to ${statusLabels[status]}.`);
+                  void runAction("status", () => updateIncidentStatus(incident.id, status), t("incident.detail.statusChanged", { status: t(`incident.status.${status}`) }));
                 }}
                 className={selectClass}
               >
                 {INCIDENT_STATUSES.map((value) => (
-                  <option key={value} value={value}>{statusLabels[value]}</option>
+                  <option key={value} value={value}>{t(`incident.status.${value}`)}</option>
                 ))}
               </select>
             </div>
 
             <div>
               <label htmlFor="incident-priority" className="mb-1.5 flex items-center gap-2 text-sm font-medium text-slate-700">
-                Priority
+                {t("incident.detail.priority")}
                 {savingField === "priority" && <LoaderCircle size={14} className="animate-spin text-blue-600" />}
               </label>
               <select
                 id="incident-priority"
                 value={incident.priority}
                 disabled={!canManage || savingField !== null}
-                title={canManage ? undefined : "Only an administrator can change the priority"}
+                title={canManage ? undefined : t("incident.detail.priorityLocked")}
                 onChange={(event) => {
                   const priority = event.target.value as IncidentPriority;
-                  void runAction("priority", () => updateIncidentPriority(incident.id, priority), `Priority changed to ${priorityLabels[priority]}.`);
+                  void runAction("priority", () => updateIncidentPriority(incident.id, priority), t("incident.detail.priorityChanged", { priority: t(`incident.priority.${priority}`) }));
                 }}
                 className={selectClass}
               >
                 {INCIDENT_PRIORITIES.map((value) => (
-                  <option key={value} value={value}>{priorityLabels[value]}</option>
+                  <option key={value} value={value}>{t(`incident.priority.${value}`)}</option>
                 ))}
               </select>
             </div>
 
             <div>
               <label htmlFor="incident-assignee" className="mb-1.5 flex items-center gap-2 text-sm font-medium text-slate-700">
-                Assigned technician
+                {t("incident.detail.assignee")}
                 {savingField === "assignee" && <LoaderCircle size={14} className="animate-spin text-blue-600" />}
               </label>
               {canManage ? (
@@ -347,11 +341,11 @@ export default function IncidentDetailPage() {
                   onChange={(event) => {
                     const technician = technicians.find((item) => String(item.id) === event.target.value);
                     if (!technician) return;
-                    void runAction("assignee", () => assignIncident(incident.id, String(technician.id)), `Assigned to ${technician.name}.`);
+                    void runAction("assignee", () => assignIncident(incident.id, String(technician.id)), t("incident.detail.assigned", { name: technician.name }));
                   }}
                   className={selectClass}
                 >
-                  {!incident.assigned_to && <option value="" disabled>Unassigned — choose a technician</option>}
+                  {!incident.assigned_to && <option value="" disabled>{t("incident.detail.chooseTechnician")}</option>}
                   {assigneeOptions.map((option) => (
                     <option key={option.id} value={option.id} disabled={option.disabled}>{option.name}</option>
                   ))}
@@ -361,7 +355,7 @@ export default function IncidentDetailPage() {
                 </select>
               ) : (
                 <p id="incident-assignee" className="text-sm text-slate-700">
-                  {incident.assigned_to_name ?? <span className="text-slate-400">Not assigned yet</span>}
+                  {incident.assigned_to_name ?? <span className="text-slate-400">{t("incident.detail.notAssigned")}</span>}
                 </p>
               )}
             </div>
@@ -372,17 +366,17 @@ export default function IncidentDetailPage() {
                 className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700"
               >
                 <ScrollText size={15} />
-                View audit log
+                {t("incident.detail.viewAudit")}
               </Link>
             )}
 
             <dl className="space-y-2 border-t border-slate-100 pt-4 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Created</dt>
+                <dt className="text-slate-500">{t("incident.detail.created")}</dt>
                 <dd className="text-right text-slate-700">{formatDateTime(incident.created_at)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Last update</dt>
+                <dt className="text-slate-500">{t("incident.detail.updated")}</dt>
                 <dd className="text-right text-slate-700">{formatDateTime(incident.updated_at)}</dd>
               </div>
             </dl>
@@ -396,13 +390,14 @@ export default function IncidentDetailPage() {
 }
 
 function BackLink() {
+  const { t } = useTranslation();
   const location = useLocation();
   const back = readReturnTo(location.state);
 
   return (
     <Link to={back.to} className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800">
       <ArrowLeft size={16} />
-      {back.label}
+      {t(`incident.back.${back.label}`)}
     </Link>
   );
 }

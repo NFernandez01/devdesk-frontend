@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AlarmClock, Bell, CheckCheck, LoaderCircle, MessageSquare, RefreshCw, TimerOff, UserCheck } from "lucide-react";
 
 import { useAuth } from "../auth/useAuth";
-import { statusLabels } from "../incidents/incidentLabels";
+import { useFormatters } from "../../i18n/format";
 import {
   getNotifications,
   getUnreadCount,
@@ -15,62 +17,57 @@ import type { AppNotification } from "../../types/notification";
 // Cada cuánto se consulta el contador mientras la pestaña está visible.
 const POLL_INTERVAL_MS = 30_000;
 
-const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-function timeAgo(value: string): string {
-  const seconds = Math.round((new Date(value).getTime() - Date.now()) / 1000);
-  const steps: [Intl.RelativeTimeFormatUnit, number][] = [
-    ["day", 86_400],
-    ["hour", 3_600],
-    ["minute", 60],
-  ];
-
-  for (const [unit, size] of steps) {
-    if (Math.abs(seconds) >= size) return relativeTime.format(Math.round(seconds / size), unit);
-  }
-
-  return "just now";
-}
-
-function describe(notification: AppNotification, myId: string | undefined): string {
+function describe(
+  notification: AppNotification,
+  myId: string | undefined,
+  t: TFunction,
+  formatDue: (value: string) => string,
+): string {
   const incident = `#${notification.incident_id} ${notification.incident_title ?? ""}`.trim();
+  const actor = notification.actor_name;
 
   if (notification.type === "incident.assigned") {
     // Al técnico anterior: se lo sacaron.
     if (myId && notification.data.previousTechnicianId === myId) {
-      return `${notification.actor_name} reassigned ${incident} from you to ${notification.data.technicianName ?? "another technician"}`;
+      return t("notifications.reassignedFromYou", {
+        actor,
+        incident,
+        technician: notification.data.technicianName ?? t("notifications.anotherTechnician"),
+      });
     }
 
     const target =
-      notification.data.technicianId === myId ? "you" : notification.data.technicianName ?? "a technician";
+      notification.data.technicianId === myId
+        ? t("notifications.you")
+        : notification.data.technicianName ?? t("notifications.aTechnician");
 
-    return `${notification.actor_name} assigned ${incident} to ${target}`;
+    return t("notifications.assigned", { actor, incident, target });
   }
 
   if (notification.type === "incident.sla_warning" || notification.type === "incident.sla_breached") {
-    const target = notification.data.target === "first_response" ? "First response" : "Resolution";
-    const due = notification.data.dueAt
-      ? ` (${new Intl.DateTimeFormat("en", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(notification.data.dueAt))})`
-      : "";
+    const target = t(`sla.target.${notification.data.target === "first_response" ? "first_response" : "resolution"}`);
+    const due = notification.data.dueAt ? ` (${formatDue(notification.data.dueAt)})` : "";
 
     return notification.type === "incident.sla_breached"
-      ? `SLA breached: ${target.toLowerCase()} for ${incident} is overdue${due}`
-      : `${target} for ${incident} is due soon${due}`;
+      ? t("notifications.slaBreached", { target: target.toLowerCase(), incident, due })
+      : t("notifications.slaWarning", { target, incident, due });
   }
 
   if (notification.type === "incident.commented") {
-    const excerpt = notification.data.excerpt ? `: "${notification.data.excerpt}"` : "";
+    const excerpt = notification.data.excerpt ? t("notifications.excerpt", { text: notification.data.excerpt }) : "";
 
-    return `${notification.actor_name} commented on ${incident}${excerpt}`;
+    return t("notifications.commented", { actor, incident, excerpt });
   }
 
-  const to = notification.data.to ? statusLabels[notification.data.to] : "a new status";
+  const status = notification.data.to ? t(`incident.status.${notification.data.to}`) : t("notifications.newStatus");
 
-  return `${notification.actor_name} changed ${incident} to ${to}`;
+  return t("notifications.statusChanged", { actor, incident, status });
 }
 
 export default function NotificationBell() {
   const { user } = useAuth();
+  const { t } = useTranslation();
+  const { shortDateTime, timeAgo } = useFormatters();
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -187,7 +184,7 @@ export default function NotificationBell() {
         ref={buttonRef}
         type="button"
         onClick={toggle}
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-label={unread > 0 ? t("notifications.unreadLabel", { unread }) : t("notifications.title")}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="notifications-panel"
@@ -205,11 +202,11 @@ export default function NotificationBell() {
         <div
           id="notifications-panel"
           role="dialog"
-          aria-label="Notifications"
+          aria-label={t("notifications.title")}
           className="absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-            <p className="text-sm font-semibold text-slate-800">Notifications</p>
+            <p className="text-sm font-semibold text-slate-800">{t("notifications.title")}</p>
             {unread > 0 && (
               <button
                 type="button"
@@ -217,7 +214,7 @@ export default function NotificationBell() {
                 className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-blue-600 transition hover:bg-blue-50"
               >
                 <CheckCheck size={14} />
-                Mark all as read
+                {t("notifications.markAll")}
               </button>
             )}
           </div>
@@ -229,16 +226,16 @@ export default function NotificationBell() {
               </div>
             ) : listError ? (
               <div className="px-4 py-8 text-center text-sm text-red-600">
-                Unable to load notifications.
+                {t("notifications.loadError")}
                 <button type="button" onClick={loadList} className="mt-2 flex w-full items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:underline">
                   <RefreshCw size={13} />
-                  Try again
+                  {t("notifications.retry")}
                 </button>
               </div>
             ) : !items || items.length === 0 ? (
               <div className="px-4 py-10 text-center text-sm text-slate-500">
                 <Bell size={22} className="mx-auto mb-2 text-slate-300" />
-                You're all caught up.
+                {t("notifications.empty")}
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -264,13 +261,13 @@ export default function NotificationBell() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className={`block text-sm ${item.read_at ? "text-slate-600" : "font-medium text-slate-800"}`}>
-                          {describe(item, user?.id === undefined ? undefined : String(user.id))}
+                          {describe(item, user?.id === undefined ? undefined : String(user.id), t, shortDateTime)}
                         </span>
-                        <span className="mt-0.5 block text-xs text-slate-400">{timeAgo(item.created_at)}</span>
+                        <span className="mt-0.5 block text-xs text-slate-400">{timeAgo(item.created_at) ?? t("notifications.justNow")}</span>
                       </span>
                       {!item.read_at && (
                         <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-600">
-                          <span className="sr-only">Unread</span>
+                          <span className="sr-only">{t("notifications.unread")}</span>
                         </span>
                       )}
                     </button>

@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import App from "../src/App";
 import LoginPage from "../src/features/auth/LoginPage";
+import IncidentTable from "../src/features/incidents/IncidentTable";
 import i18n from "../src/i18n";
 import { LANGUAGE_STORAGE_KEY } from "../src/i18n/languages";
 
@@ -66,4 +67,28 @@ it("lets visitors pick a language on the sign-in page", async () => {
   expect(screen.getByRole("heading", { name: "Hola de nuevo" })).toBeTruthy();
   expect(screen.getByLabelText("Correo electrónico")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Iniciar sesión" })).toBeTruthy();
+});
+
+it("shows incidents with Spanish labels and Argentine date format", async () => {
+  await i18n.changeLanguage("es");
+  render(
+    <MemoryRouter>
+      <IncidentTable
+        showViewAll={false}
+        incidents={[{
+          id: "42", title: "VPN caída", description: "No conecta", status: "in_progress", priority: "critical",
+          created_by: "1", created_by_name: "Alex", assigned_to: null,
+          created_at: "2026-03-05T12:00:00Z", updated_at: "2026-03-05T12:00:00Z",
+        }]}
+      />
+    </MemoryRouter>,
+  );
+
+  const card = within(screen.getByRole("list"));
+  expect(screen.getByRole("heading", { name: "Incidentes recientes" })).toBeTruthy();
+  expect(card.getByText("Crítica")).toBeTruthy();
+  expect(card.getByText("En curso")).toBeTruthy();
+  expect(card.getByText("Sin asignar")).toBeTruthy();
+  expect(card.getByText("5/3/2026")).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Asignado a" })).toBeTruthy();
 });

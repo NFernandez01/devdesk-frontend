@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlarmClock, AlertTriangle, MessageSquareDashed, TimerOff, UserRound, UserX } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 
 import PaginationControls from "../../components/ui/PaginationControls";
 import { readLimit, readOption, readPage, withParams } from "../../lib/searchParams";
@@ -9,7 +10,6 @@ import { useAuth } from "../auth/useAuth";
 import IncidentTable from "../incidents/IncidentTable";
 import { useIncidentList } from "../incidents/useIncidentList";
 import type { IncidentQuery } from "../incidents/incidentService";
-import { queueDescriptions, queueLabels } from "../sla/slaLabels";
 import type { IncidentQueue, QueueCounts } from "../../types/incident";
 import { useQueueCounts } from "./useQueueCounts";
 
@@ -42,6 +42,7 @@ const DEFAULTS = { page: 1, limit: 10 };
 
 export default function QueuesPage() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const queues = user?.role === "technician" ? TECHNICIAN_QUEUES : ADMIN_QUEUES;
 
   const [params, setParams] = useSearchParams();
@@ -82,11 +83,9 @@ export default function QueuesPage() {
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Work queues</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("queues.title")}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          {user?.role === "technician"
-            ? "Your assigned incidents, ordered by what is due first."
-            : "Active incidents across the workspace, ordered by what is due first."}
+          {t(`queues.subtitle.${user?.role === "technician" ? "technician" : "admin"}`)}
         </p>
       </div>
 
@@ -100,15 +99,11 @@ export default function QueuesPage() {
           {overdue > 0 ? <TimerOff size={19} className="shrink-0" /> : <AlarmClock size={19} className="shrink-0" />}
           <p className="flex-1">
             {overdue > 0 && (
-              <>
-                <strong>{overdue}</strong> {overdue === 1 ? "incident is" : "incidents are"} past their SLA.
-              </>
+              <Trans i18nKey="queues.overdue" count={overdue} components={{ strong: <strong /> }} />
             )}
             {overdue > 0 && atRisk > 0 && " "}
             {atRisk > 0 && (
-              <>
-                <strong>{atRisk}</strong> {atRisk === 1 ? "is" : "are"} due soon.
-              </>
+              <Trans i18nKey="queues.atRisk" count={atRisk} components={{ strong: <strong /> }} />
             )}
           </p>
           {queue !== (overdue > 0 ? "overdue" : "at_risk") && (
@@ -117,13 +112,13 @@ export default function QueuesPage() {
               onClick={() => update({ queue: overdue > 0 ? "overdue" : "at_risk", page: undefined })}
               className="font-semibold underline underline-offset-2"
             >
-              Review now
+              {t("queues.reviewNow")}
             </button>
           )}
         </div>
       )}
 
-      <div role="tablist" aria-label="Work queues" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <div role="tablist" aria-label={t("queues.title")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {queues.map((value) => {
           const Icon = queueIcons[value];
           const count = counts?.[countKey[value]];
@@ -150,7 +145,7 @@ export default function QueuesPage() {
                 className={selected ? "text-white" : alarming ? (value === "overdue" ? "text-red-600" : "text-amber-600") : "text-slate-400"}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{queueLabels[value]}</span>
+                <span className="block truncate text-sm font-medium">{t(`queues.labels.${value}`)}</span>
                 <span className="block text-2xl font-bold tabular-nums">{count ?? "—"}</span>
               </span>
             </button>
@@ -158,20 +153,20 @@ export default function QueuesPage() {
         })}
       </div>
 
-      <div id="queue-panel" role="tabpanel" aria-label={queueLabels[queue]}>
+      <div id="queue-panel" role="tabpanel" aria-label={t(`queues.labels.${queue}`)}>
         <IncidentTable
           incidents={incidents}
           isLoading={isLoading}
           error={error}
-          title={queueLabels[queue]}
-          description={queueDescriptions[queue]}
+          title={t(`queues.labels.${queue}`)}
+          description={t(`queues.descriptions.${queue}`)}
           showViewAll={false}
-          emptyMessage="Nothing in this queue. Nice work."
+          emptyMessage={t("queues.empty")}
           footer={
             pagination && (
               <PaginationControls
                 pagination={pagination}
-                itemLabel="incidents"
+                itemLabel={t("pagination.items.incidents")}
                 disabled={isLoading}
                 onPageChange={(next) => update({ page: next })}
                 onLimitChange={(next) => update({ limit: next })}
@@ -183,11 +178,10 @@ export default function QueuesPage() {
 
       {user?.role === "admin" && (
         <p className="text-sm text-slate-500">
-          Targets per priority are set in{" "}
-          <Link to="/sla" className="font-medium text-blue-600 hover:text-blue-700">
-            SLA policies
-          </Link>
-          .
+          <Trans
+            i18nKey="queues.policiesNote"
+            components={{ link: <Link to="/sla" className="font-medium text-blue-600 hover:text-blue-700" /> }}
+          />
         </p>
       )}
     </section>
