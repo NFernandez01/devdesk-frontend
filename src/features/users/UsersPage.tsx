@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import {
   Users,
@@ -18,6 +19,8 @@ import {
 
 import PaginationControls from "../../components/ui/PaginationControls";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import { useFormatters } from "../../i18n/format";
+import { getApiErrorMessage } from "../../lib/errors";
 import { getInitials } from "../../lib/initials";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import {
@@ -42,14 +45,10 @@ import type { Pagination } from "../../types/pagination";
 import type { User, UserRole } from "../../types/user";
 
 const ROLES: UserRole[] = ["admin", "technician", "user"];
+// Orden de las opciones al elegir un rol.
+const ROLE_OPTIONS: UserRole[] = ["user", "technician", "admin"];
 const STATUSES = ["active", "inactive"] as const;
 const DEFAULTS = { page: 1, limit: 10 };
-
-const roleLabels: Record<UserRole, string> = {
-  admin: "Administrator",
-  technician: "Technician",
-  user: "User",
-};
 
 const roleStyles: Record<UserRole, string> = {
   admin: "bg-violet-50 text-violet-700 ring-violet-600/20",
@@ -57,55 +56,13 @@ const roleStyles: Record<UserRole, string> = {
   user: "bg-slate-100 text-slate-600 ring-slate-500/20",
 };
 
-function formatDate(date?: string): string {
-  if (!date) return "—";
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) return "—";
-
-  return new Intl.DateTimeFormat("en", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(parsedDate);
-}
-
-function getErrorMessage(error: unknown): string {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
-    const response = error.response;
-
-    if (
-      typeof response === "object" &&
-      response !== null &&
-      "data" in response
-    ) {
-      const data = response.data;
-
-      if (
-        typeof data === "object" &&
-        data !== null &&
-        "message" in data &&
-        typeof data.message === "string"
-      ) {
-        return data.message;
-      }
-    }
-  }
-
-  return "Something went wrong. Please try again.";
-}
-
 interface CreateUserFormProps {
   onClose: () => void;
   onCreate: (data: CreateUserData) => Promise<void>;
 }
 
 function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
+  const { t } = useTranslation();
   const [form, setForm] = useState<CreateUserData>({
     name: "",
     email: "",
@@ -134,7 +91,7 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
         email: form.email.trim().toLowerCase(),
       });
     } catch (submissionError) {
-      setError(getErrorMessage(submissionError));
+      setError(getApiErrorMessage(submissionError));
     } finally {
       setIsSubmitting(false);
     }
@@ -146,10 +103,10 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
         <div className="mb-6 flex items-start justify-between">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
-              Create user
+              {t("users.create.title")}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Add a new account to your DevDesk workspace.
+              {t("users.create.subtitle")}
             </p>
           </div>
 
@@ -157,7 +114,7 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            aria-label="Close form"
+            aria-label={t("users.create.close")}
             className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={20} />
@@ -167,7 +124,7 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="user-name" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Full name
+              {t("users.create.name")}
             </label>
             <input
               id="user-name"
@@ -176,14 +133,14 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
               maxLength={100}
               value={form.name}
               onChange={(event) => updateField("name", event.target.value)}
-              placeholder="e.g. Alex Morgan"
+              placeholder={t("users.create.namePlaceholder")}
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
           <div>
             <label htmlFor="user-email" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Email address
+              {t("users.create.email")}
             </label>
             <input
               id="user-email"
@@ -192,14 +149,14 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
               maxLength={150}
               value={form.email}
               onChange={(event) => updateField("email", event.target.value)}
-              placeholder="alex@company.com"
+              placeholder={t("users.create.emailPlaceholder")}
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
           <div>
             <label htmlFor="user-password" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Temporary password
+              {t("users.create.password")}
             </label>
             <input
               id="user-password"
@@ -208,18 +165,18 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
               minLength={12}
               value={form.password}
               onChange={(event) => updateField("password", event.target.value)}
-              placeholder="At least 12 characters"
+              placeholder={t("users.create.passwordPlaceholder")}
               autoComplete="new-password"
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             <p className="mt-1 text-xs text-slate-400">
-              The password must contain at least 12 characters.
+              {t("users.create.passwordHint")}
             </p>
           </div>
 
           <div>
             <label htmlFor="user-role" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Account role
+              {t("users.create.role")}
             </label>
             <select
               id="user-role"
@@ -227,9 +184,9 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
               onChange={(event) => updateField("role", event.target.value as UserRole)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
-              <option value="user">User</option>
-              <option value="technician">Technician</option>
-              <option value="admin">Administrator</option>
+              {ROLE_OPTIONS.map((role) => (
+                <option key={role} value={role}>{t(`users.roles.${role}`)}</option>
+              ))}
             </select>
           </div>
 
@@ -247,7 +204,7 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
               disabled={isSubmitting}
               className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
 
             <button
@@ -260,7 +217,7 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
               ) : (
                 <UserPlus size={17} />
               )}
-              {isSubmitting ? "Creating..." : "Create user"}
+              {isSubmitting ? t("users.create.submitting") : t("users.create.submit")}
             </button>
           </div>
         </form>
@@ -271,6 +228,8 @@ function CreateUserForm({ onClose, onCreate }: CreateUserFormProps) {
 
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
+  const { t } = useTranslation();
+  const { mediumDate } = useFormatters();
 
   const [params, setParams] = useSearchParams();
 
@@ -342,7 +301,7 @@ export default function UsersPage() {
         }
       })
       .catch((error: unknown) => {
-        if (active) setPageError(getErrorMessage(error));
+        if (active) setPageError(getApiErrorMessage(error));
       })
       .finally(() => {
         if (active) {
@@ -385,7 +344,7 @@ export default function UsersPage() {
     setParams(withParams(new URLSearchParams(), { limit }, DEFAULTS), { replace: true });
     loadUsers(false);
     setShowCreateForm(false);
-    setSuccessMessage("User created successfully.");
+    setSuccessMessage(t("users.messages.created"));
   }
 
   async function handleRoleChange(userId: string, role: UserRole) {
@@ -400,7 +359,7 @@ export default function UsersPage() {
       String(currentUser?.id) === String(userId) &&
       role !== "admin"
     ) {
-      setPageError("You cannot change your own administrator role.");
+      setPageError(t("users.messages.ownRoleError"));
       setPendingRoleChange(null);
       return;
     }
@@ -418,10 +377,10 @@ export default function UsersPage() {
         ),
       );
 
-      setSuccessMessage(`${updatedUser.name}'s role was updated.`);
+      setSuccessMessage(t("users.messages.roleUpdated", { name: updatedUser.name }));
       loadUsers(false);
     } catch (error) {
-      setPageError(getErrorMessage(error));
+      setPageError(getApiErrorMessage(error));
     } finally {
       setUpdatingUserId(null);
       setPendingRoleChange(null);
@@ -433,13 +392,12 @@ export default function UsersPage() {
       String(currentUser?.id) === String(targetUser.id);
 
     if (isCurrentUser) {
-      setPageError("You cannot deactivate your own account.");
+      setPageError(t("users.messages.ownAccountError"));
       setPendingStatusChange(null);
       return;
     }
 
     const nextStatus = !targetUser.is_active;
-    const action = nextStatus ? "reactivate" : "deactivate";
 
     setUpdatingUserId(targetUser.id);
     setPageError("");
@@ -458,11 +416,11 @@ export default function UsersPage() {
       );
 
       setSuccessMessage(
-        `${updatedUser.name}'s account was ${action}d successfully.`,
+        t(nextStatus ? "users.messages.reactivated" : "users.messages.deactivated", { name: updatedUser.name }),
       );
       loadUsers(false);
     } catch (error) {
-      setPageError(getErrorMessage(error));
+      setPageError(getApiErrorMessage(error));
     } finally {
       setUpdatingUserId(null);
       setPendingStatusChange(null);
@@ -474,10 +432,10 @@ export default function UsersPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            User management
+            {t("users.title")}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage accounts, permissions and workspace access.
+            {t("users.subtitle")}
           </p>
         </div>
 
@@ -487,38 +445,38 @@ export default function UsersPage() {
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
         >
           <UserPlus size={18} />
-          Add user
+          {t("users.add")}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {[
           {
-            label: "Total users",
+            label: t("users.stats.total"),
             value: statistics.total,
             icon: Users,
             style: "bg-blue-50 text-blue-600",
           },
           {
-            label: "Active accounts",
+            label: t("users.stats.active"),
             value: statistics.active,
             icon: UserCheck,
             style: "bg-emerald-50 text-emerald-600",
           },
           {
-            label: "Inactive accounts",
+            label: t("users.stats.inactive"),
             value: statistics.inactive,
             icon: UserX,
             style: "bg-red-50 text-red-600",
           },
           {
-            label: "Administrators",
+            label: t("users.stats.admins"),
             value: statistics.admins,
             icon: ShieldCheck,
             style: "bg-violet-50 text-violet-600",
           },
           {
-            label: "Technicians",
+            label: t("users.stats.technicians"),
             value: statistics.technicians,
             icon: Wrench,
             style: "bg-blue-50 text-blue-600",
@@ -554,7 +512,7 @@ export default function UsersPage() {
           <button
             type="button"
             onClick={() => setPageError("")}
-            aria-label="Dismiss error"
+            aria-label={t("users.dismissError")}
             className="rounded p-1 hover:bg-red-100"
           >
             <X size={16} />
@@ -569,7 +527,7 @@ export default function UsersPage() {
           <button
             type="button"
             onClick={() => setSuccessMessage("")}
-            aria-label="Dismiss success message"
+            aria-label={t("users.dismissSuccess")}
             className="rounded p-1 hover:bg-emerald-100"
           >
             <X size={16} />
@@ -581,14 +539,14 @@ export default function UsersPage() {
         <div className="flex flex-col gap-4 border-b border-slate-200 p-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Workspace members
+              {t("users.members")}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {isLoading
-                ? "Loading users..."
+                ? t("users.loadingUsers")
                 : hasFilters
-                  ? `${pagination?.totalItems ?? 0} matching of ${statistics.total} accounts`
-                  : `${statistics.total} accounts`}
+                  ? t("users.matching", { matching: pagination?.totalItems ?? 0, total: statistics.total })
+                  : t("users.accounts", { total: statistics.total })}
             </p>
           </div>
 
@@ -600,8 +558,8 @@ export default function UsersPage() {
                 value={searchInput}
                 maxLength={100}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search users..."
-                aria-label="Search users"
+                placeholder={t("users.searchPlaceholder")}
+                aria-label={t("users.searchLabel")}
                 className="w-full rounded-lg border border-slate-300 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
@@ -609,35 +567,36 @@ export default function UsersPage() {
             <select
               value={roleFilter ?? ""}
               onChange={(event) => update({ role: event.target.value })}
-              aria-label="Filter by role"
+              aria-label={t("users.roleLabel")}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
-              <option value="">All roles</option>
-              <option value="admin">Administrators</option>
-              <option value="technician">Technicians</option>
-              <option value="user">Regular users</option>
+              <option value="">{t("users.allRoles")}</option>
+              {ROLES.map((role) => (
+                <option key={role} value={role}>{t(`users.roleFilter.${role}`)}</option>
+              ))}
             </select>
 
             <select
               value={statusFilter ?? ""}
               onChange={(event) => update({ status: event.target.value })}
-              aria-label="Filter by status"
+              aria-label={t("users.statusLabel")}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="">{t("users.allStatuses")}</option>
+              {STATUSES.map((status) => (
+                <option key={status} value={status}>{t(`users.status.${status}`)}</option>
+              ))}
             </select>
 
             <button
               type="button"
               onClick={() => void loadUsers(false)}
               disabled={isRefreshing || isLoading}
-              aria-label="Refresh users"
+              aria-label={t("users.refreshLabel")}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
             >
               <RefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
-              Refresh
+              {t("users.refresh")}
             </button>
           </div>
         </div>
@@ -646,12 +605,12 @@ export default function UsersPage() {
           <table className="w-full min-w-[920px] text-left">
             <thead className="bg-slate-50">
               <tr className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <th className="px-5 py-3.5">User</th>
-                <th className="px-5 py-3.5">Role</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">Joined</th>
-                <th className="px-5 py-3.5">Change role</th>
-                <th className="px-5 py-3.5">Account access</th>
+                <th className="px-5 py-3.5">{t("users.columns.user")}</th>
+                <th className="px-5 py-3.5">{t("users.columns.role")}</th>
+                <th className="px-5 py-3.5">{t("users.columns.status")}</th>
+                <th className="px-5 py-3.5">{t("users.columns.joined")}</th>
+                <th className="px-5 py-3.5">{t("users.columns.changeRole")}</th>
+                <th className="px-5 py-3.5">{t("users.columns.access")}</th>
               </tr>
             </thead>
 
@@ -661,20 +620,20 @@ export default function UsersPage() {
                   <td colSpan={6} className="px-5 py-16 text-center">
                     <LoaderCircle size={25} className="mx-auto animate-spin text-blue-600" />
                     <p className="mt-3 text-sm text-slate-500">
-                      Loading workspace members...
+                      {t("users.loadingMembers")}
                     </p>
                   </td>
                 </tr>
               ) : pageError && users.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-16 text-center text-sm text-slate-500">
-                    Unable to load users. Check your access and try again.
+                    {t("users.loadFailed")}
                     <button
                       type="button"
                       onClick={() => void loadUsers()}
                       className="ml-2 font-semibold text-blue-600 hover:text-blue-700"
                     >
-                      Retry
+                      {t("users.retry")}
                     </button>
                   </td>
                 </tr>
@@ -683,10 +642,10 @@ export default function UsersPage() {
                   <td colSpan={6} className="px-5 py-16 text-center">
                     <Users size={26} className="mx-auto text-slate-300" />
                     <p className="mt-3 text-sm font-medium text-slate-700">
-                      No users found
+                      {t("users.empty")}
                     </p>
                     <p className="mt-1 text-xs text-slate-400">
-                      Try changing your search or filter.
+                      {t("users.emptyHint")}
                     </p>
                   </td>
                 </tr>
@@ -713,7 +672,7 @@ export default function UsersPage() {
                               </p>
                               {isCurrentUser && (
                                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
-                                  You
+                                  {t("users.you")}
                                 </span>
                               )}
                             </div>
@@ -726,21 +685,21 @@ export default function UsersPage() {
 
                       <td className="px-5 py-4">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${roleStyles[item.role]}`}>
-                          {roleLabels[item.role]}
+                          {t(`users.roles.${item.role}`)}
                         </span>
                       </td>
 
                       <td className="px-5 py-4">
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${item.is_active ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${item.is_active ? "bg-emerald-500" : "bg-red-500"}`} />
-                          {item.is_active ? "Active" : "Inactive"}
+                          {item.is_active ? t("users.status.active") : t("users.status.inactive")}
                         </span>
                       </td>
 
                       <td className="px-5 py-4 text-sm text-slate-500">
                         <span className="inline-flex items-center gap-2">
                           <CalendarDays size={15} className="text-slate-400" />
-                          {formatDate(item.created_at)}
+                          {item.created_at ? mediumDate(item.created_at) : "—"}
                         </span>
                       </td>
 
@@ -754,19 +713,19 @@ export default function UsersPage() {
                               role: event.target.value as UserRole,
                             })
                           }
-                          aria-label={`Change role for ${item.name}`}
+                          aria-label={t("users.changeRoleFor", { name: item.name })}
                           title={
                             isCurrentUser
-                              ? "You cannot change your own administrator role"
+                              ? t("users.ownRole")
                               : !item.is_active
-                                ? "Reactivate this account to change its role"
-                                : "Change user role"
+                                ? t("users.reactivateFirst")
+                                : t("users.changeRoleTitle")
                           }
                           className="cursor-pointer max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none transition hover:border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                         >
-                          <option value="user">User</option>
-                          <option value="technician">Technician</option>
-                          <option value="admin">Administrator</option>
+                          {ROLE_OPTIONS.map((role) => (
+                            <option key={role} value={role}>{t(`users.roles.${role}`)}</option>
+                          ))}
                         </select>
                       </td>
 
@@ -777,10 +736,10 @@ export default function UsersPage() {
                           onClick={() => setPendingStatusChange(item)}
                           title={
                             isCurrentUser
-                              ? "You cannot deactivate your own account"
+                              ? t("users.ownAccount")
                               : item.is_active
-                                ? "Deactivate account"
-                                : "Reactivate account"
+                                ? t("users.deactivateAccount")
+                                : t("users.reactivateAccount")
                           }
                           className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                             item.is_active
@@ -795,7 +754,7 @@ export default function UsersPage() {
                           ) : (
                             <UserCheck size={15} />
                           )}
-                          {item.is_active ? "Deactivate" : "Reactivate"}
+                          {item.is_active ? t("users.deactivate") : t("users.reactivate")}
                         </button>
                       </td>
                     </tr>
@@ -809,7 +768,7 @@ export default function UsersPage() {
         {pagination && (
           <PaginationControls
             pagination={pagination}
-            itemLabel="users"
+            itemLabel={t("users.items")}
             disabled={isLoading || isRefreshing}
             onPageChange={(next) => update({ page: next })}
             onLimitChange={(next) => update({ limit: next })}
@@ -825,11 +784,15 @@ export default function UsersPage() {
       )}
       {pendingRoleChange && (
         <ConfirmDialog
-          title="Change user role?"
-          description={`Are you sure you want to change ${pendingRoleChange.user.name}'s role from ${roleLabels[pendingRoleChange.user.role]} to ${roleLabels[pendingRoleChange.role]}?`}
-          confirmLabel="Change role"
+          title={t("users.confirmRole.title")}
+          description={t("users.confirmRole.description", {
+            name: pendingRoleChange.user.name,
+            from: t(`users.roles.${pendingRoleChange.user.role}`),
+            to: t(`users.roles.${pendingRoleChange.role}`),
+          })}
+          confirmLabel={t("users.confirmRole.confirm")}
           isLoading={updatingUserId === pendingRoleChange.user.id}
-          loadingLabel="Changing role..."
+          loadingLabel={t("users.confirmRole.loading")}
           icon={<ShieldCheck size={22} />}
           onCancel={() => setPendingRoleChange(null)}
           onConfirm={() => void handleRoleChange(pendingRoleChange.user.id, pendingRoleChange.role)}
@@ -837,13 +800,13 @@ export default function UsersPage() {
       )}
       {pendingStatusChange && (
         <ConfirmDialog
-          title={pendingStatusChange.is_active ? "Deactivate account?" : "Reactivate account?"}
+          title={pendingStatusChange.is_active ? t("users.confirmStatus.deactivateTitle") : t("users.confirmStatus.reactivateTitle")}
           description={pendingStatusChange.is_active
-            ? `Are you sure you want to deactivate ${pendingStatusChange.name}'s account? They will lose access immediately.`
-            : `Are you sure you want to reactivate ${pendingStatusChange.name}'s account?`}
-          confirmLabel={pendingStatusChange.is_active ? "Deactivate" : "Reactivate"}
+            ? t("users.confirmStatus.deactivateDescription", { name: pendingStatusChange.name })
+            : t("users.confirmStatus.reactivateDescription", { name: pendingStatusChange.name })}
+          confirmLabel={pendingStatusChange.is_active ? t("users.deactivate") : t("users.reactivate")}
           isLoading={updatingUserId === pendingStatusChange.id}
-          loadingLabel={pendingStatusChange.is_active ? "Deactivating..." : "Reactivating..."}
+          loadingLabel={pendingStatusChange.is_active ? t("users.confirmStatus.deactivating") : t("users.confirmStatus.reactivating")}
           icon={pendingStatusChange.is_active ? <UserX size={22} /> : <UserCheck size={22} />}
           variant={pendingStatusChange.is_active ? "danger" : "primary"}
           onCancel={() => setPendingStatusChange(null)}
