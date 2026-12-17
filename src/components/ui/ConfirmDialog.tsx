@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 
@@ -19,14 +20,17 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   isLoading = false,
-  loadingLabel = "Please wait...",
+  loadingLabel,
   icon,
   variant = "primary",
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation();
+  const cancelText = cancelLabel ?? t("common.cancel");
+  const loadingText = loadingLabel ?? t("common.pleaseWait");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -73,7 +77,7 @@ export default function ConfirmDialog({
         </p>
 
         <span role="status" className="sr-only">
-          {isLoading ? loadingLabel : ""}
+          {isLoading ? loadingText : ""}
         </span>
 
         <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -84,7 +88,7 @@ export default function ConfirmDialog({
             onClick={onCancel}
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {cancelLabel}
+            {cancelText}
           </button>
           <button
             type="button"
@@ -97,7 +101,7 @@ export default function ConfirmDialog({
             }`}
           >
             {isLoading && <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-            {isLoading ? loadingLabel : confirmLabel}
+            {isLoading ? loadingText : confirmLabel}
           </button>
         </div>
       </div>

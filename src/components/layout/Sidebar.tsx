@@ -13,9 +13,11 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import ConfirmDialog from "../ui/ConfirmDialog";
+import LanguageSwitcher from "../ui/LanguageSwitcher";
 import { useAuth } from "../../features/auth/useAuth";
 import { getInitials } from "../../lib/initials";
 import { useQueueCounts } from "../../features/queues/useQueueCounts";
@@ -28,13 +30,15 @@ interface SidebarProps {
 }
 
 // roles: a quién se muestra (la API igual rechaza al resto). Sin roles, a todos.
-const navigation: { label: string; path: string; icon: typeof Ticket; roles?: UserRole[] }[] = [
-  { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-  { label: "Incidents", path: "/incidents", icon: Ticket },
-  { label: "Work queues", path: "/queues", icon: Inbox, roles: ["admin", "technician"] },
-  { label: "Users", path: "/users", icon: Users, roles: ["admin"] },
-  { label: "SLA policies", path: "/sla", icon: Gauge, roles: ["admin"] },
-  { label: "Audit log", path: "/audit", icon: ScrollText, roles: ["admin"] },
+type NavKey = "dashboard" | "incidents" | "queues" | "users" | "sla" | "audit";
+
+const navigation: { key: NavKey; path: string; icon: typeof Ticket; roles?: UserRole[] }[] = [
+  { key: "dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { key: "incidents", path: "/incidents", icon: Ticket },
+  { key: "queues", path: "/queues", icon: Inbox, roles: ["admin", "technician"] },
+  { key: "users", path: "/users", icon: Users, roles: ["admin"] },
+  { key: "sla", path: "/sla", icon: Gauge, roles: ["admin"] },
+  { key: "audit", path: "/audit", icon: ScrollText, roles: ["admin"] },
 ];
 
 export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: SidebarProps) {
@@ -46,6 +50,7 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const { user, signOut } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   // Incidentes vencidos: se marcan en "Work queues" como alerta.
   const { counts } = useQueueCounts();
@@ -100,7 +105,7 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
     }
   }
 
-  const userName = user?.name ?? user?.email ?? "User";
+  const userName = user?.name ?? user?.email ?? t("common.user");
   const userInitials = getInitials(userName);
 
   return (
@@ -112,13 +117,13 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
 
         <div className="min-w-0 flex-1">
           <h1 className="text-lg font-bold text-white">DevDesk</h1>
-          <p className="text-xs text-slate-400">IT Service Management</p>
+          <p className="text-xs text-slate-400">{t("common.tagline")}</p>
         </div>
 
         <button
           type="button"
           data-sidebar-close
-          aria-label="Close navigation menu"
+          aria-label={t("nav.closeMenu")}
           onClick={onClose}
           className="-mr-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 md:hidden"
         >
@@ -128,7 +133,7 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
 
       <nav className="flex-1 space-y-2 px-4 py-8">
         <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Workspace
+          {t("nav.workspace")}
         </p>
 
         {navigation.filter((item) => !item.roles || (user?.role !== undefined && item.roles.includes(user.role))).map((item) => {
@@ -148,11 +153,11 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
               }
             >
               <Icon size={19} />
-              <span className="flex-1">{item.label}</span>
+              <span className="flex-1">{t(`nav.${item.key}`)}</span>
               {item.path === "/queues" && overdue > 0 && (
                 <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">
                   {overdue > 99 ? "99+" : overdue}
-                  <span className="sr-only"> overdue</span>
+                  <span className="sr-only"> {t("nav.overdue")}</span>
                 </span>
               )}
             </NavLink>
@@ -179,7 +184,7 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
               {userName}
             </span>
             <span className="block text-xs text-slate-400">
-              {user?.role ?? ""}
+              {user?.role ? t(`roles.${user.role}`) : ""}
             </span>
           </span>
           <ChevronsUpDown size={16} className="shrink-0 text-slate-400" aria-hidden="true" />
@@ -189,7 +194,7 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
           <div
             id="account-options"
             role="group"
-            aria-label="Account options"
+            aria-label={t("account.options")}
             className="absolute bottom-full left-4 right-4 z-10 mb-2 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-xl"
           >
             <NavLink
@@ -201,7 +206,7 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400"
             >
               <UserRound size={18} aria-hidden="true" />
-              Edit profile
+              {t("account.editProfile")}
             </NavLink>
             <button
               type="button"
@@ -212,21 +217,24 @@ export default function Sidebar({ onNavigate, onClose, hasUnsavedChanges }: Side
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400"
             >
               <LogOut size={18} aria-hidden="true" />
-              Sign out
+              {t("account.signOut")}
             </button>
+            <div className="mt-1 border-t border-slate-800 px-2 pb-1 pt-2">
+              <LanguageSwitcher tone="dark" className="w-full justify-between" />
+            </div>
           </div>
         )}
       </div>
 
       {isSignOutOpen && (
         <ConfirmDialog
-          title="Sign out of DevDesk?"
+          title={t("account.signOutTitle")}
           description={hasUnsavedChanges.current
-            ? "Your unsaved profile changes will be lost. You'll need to sign in again to access your workspace."
-            : "You'll need to sign in again to access your workspace."}
-          confirmLabel="Sign out"
+            ? t("account.signOutDescriptionUnsaved")
+            : t("account.signOutDescription")}
+          confirmLabel={t("account.signOut")}
           isLoading={isSigningOut}
-          loadingLabel="Signing out..."
+          loadingLabel={t("account.signingOut")}
           icon={<LogOut size={22} />}
           variant="danger"
           onCancel={() => {

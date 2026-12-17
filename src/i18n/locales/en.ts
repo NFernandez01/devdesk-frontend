@@ -1,0 +1,162 @@
+/**
+ * Textos en inglés. Es la referencia de claves: es.ts tiene que tener
+ * exactamente las mismas (lo controla el tipo `Translations`).
+ */
+export const en = {
+  common: {
+    appName: "DevDesk",
+    tagline: "IT Service Management",
+    platformTagline: "IT Service Management Platform",
+    user: "User",
+    cancel: "Cancel",
+    pleaseWait: "Please wait...",
+    saving: "Saving...",
+    unexpectedError: "An unexpected error occurred. Please try again.",
+  },
+  language: {
+    label: "Language",
+    description: "Choose the language of the interface.",
+    options: {
+      es: "Español",
+      en: "English",
+    },
+  },
+  roles: {
+    user: "User",
+    technician: "Technician",
+    admin: "Admin",
+  },
+  nav: {
+    workspace: "Workspace",
+    dashboard: "Dashboard",
+    incidents: "Incidents",
+    queues: "Work queues",
+    users: "Users",
+    sla: "SLA policies",
+    audit: "Audit log",
+    overdue: "overdue",
+    openMenu: "Open navigation menu",
+    closeMenu: "Close navigation menu",
+  },
+  header: {
+    signedInAs: "Signed in as {{name}}",
+    titles: {
+      dashboard: "Dashboard",
+      incidents: "Incidents",
+      users: "Users",
+      audit: "Audit log",
+      profile: "My profile",
+    },
+    descriptions: {
+      dashboard: "Overview of your support workspace",
+      incidents: "Manage and monitor support incidents",
+      users: "Manage your workspace users",
+      audit: "Administrative actions history",
+      profile: "Manage your account and security",
+    },
+  },
+  account: {
+    options: "Account options",
+    editProfile: "Edit profile",
+    signOut: "Sign out",
+    signOutTitle: "Sign out of DevDesk?",
+    signOutDescription: "You'll need to sign in again to access your workspace.",
+    signOutDescriptionUnsaved:
+      "Your unsaved profile changes will be lost. You'll need to sign in again to access your workspace.",
+    signingOut: "Signing out...",
+  },
+  auth: {
+    email: "Email address",
+    emailPlaceholder: "you@example.com",
+    password: "Password",
+    passwordHint: "Minimum 12 characters.",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    login: {
+      badge: "Secure workspace access",
+      title: "Welcome back",
+      subtitle: "Sign in to access your workspace and manage your support operations.",
+      passwordPlaceholder: "Enter your password",
+      submit: "Sign in to workspace",
+      submitting: "Signing in...",
+      error: "Unable to sign in. Please check your credentials and try again.",
+      noAccount: "Don't have an account?",
+      signUp: "Sign up",
+      secureNote: "Your workspace is protected and secure.",
+    },
+    register: {
+      badge: "Secure account registration",
+      title: "Create your account",
+      subtitle: "Get started by creating your account and accessing your support workspace.",
+      name: "Full name",
+      namePlaceholder: "John Smith",
+      passwordPlaceholder: "Create a password",
+      submit: "Create account",
+      submitting: "Creating account...",
+      error: "Unable to create your account. Please try again.",
+      haveAccount: "Already have an account?",
+      signIn: "Sign in",
+      secureNote: "Your account is protected and secure.",
+    },
+  },
+  profile: {
+    eyebrow: "Account settings",
+    title: "My profile",
+    status: {
+      active: "Active",
+      inactive: "Inactive",
+      signedIn: "Signed in",
+    },
+    personal: {
+      title: "Personal information",
+      description: "Manage your name and email address.",
+      name: "Full name",
+      email: "Email address",
+      unsaved: "You have unsaved changes.",
+      noChanges: "No changes to save.",
+      save: "Save details",
+      success: "Your account details have been updated.",
+      error: "Unable to update your profile. Please try again.",
+    },
+    security: {
+      title: "Security",
+      description: "Keep your account secure with a strong password.",
+      current: "Current password",
+      new: "New password",
+      confirm: "Confirm new password",
+      hint: "Use at least 12 characters and no more than 72 bytes.",
+      sessionsNote: "Existing sessions will remain active.",
+      submit: "Change password",
+      submitting: "Changing...",
+      success: "Your password has been updated.",
+      error: "Unable to update your password. Please try again.",
+      show: "Show {{field}}",
+      hide: "Hide {{field}}",
+    },
+    preferences: {
+      title: "Preferences",
+      description: "Personalize how DevDesk looks for you.",
+    },
+    validation: {
+      nameRequired: "Enter your full name.",
+      emailInvalid: "Enter a valid email address.",
+      currentRequired: "Enter your current password.",
+      newRequired: "Enter a new password.",
+      newTooShort: "Use at least 12 characters.",
+      newTooLong: "Use no more than 72 bytes.",
+      confirmRequired: "Confirm your new password.",
+      mismatch: "Passwords do not match.",
+    },
+    discard: {
+      title: "Discard unsaved changes?",
+      description: "Your unsaved profile changes will be lost if you leave this page.",
+      confirm: "Discard and leave",
+      cancel: "Keep editing",
+    },
+  },
+};
+
+/** Misma forma que `en`, con cualquier texto en cada hoja. */
+type DeepStrings<T> = { [K in keyof T]: T[K] extends string ? string : DeepStrings<T[K]> };
+
+export type Translations = DeepStrings<typeof en>;

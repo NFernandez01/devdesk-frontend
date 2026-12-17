@@ -1,6 +1,7 @@
 ﻿import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 import {
   Headset,
   UserRound,
@@ -13,11 +14,13 @@ import {
   EyeOff,
 } from "lucide-react";
 
+import LanguageSwitcher from "../../components/ui/LanguageSwitcher";
 import { useAuth } from "./useAuth";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const { signUp } = useAuth();
+  const { t } = useTranslation();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -47,10 +50,10 @@ export default function RegisterPage() {
         setError(
           typeof message === "string"
             ? message
-            : "Unable to create your account. Please try again.",
+            : t("auth.register.error"),
         );
       } else {
-        setError("An unexpected error occurred. Please try again.");
+        setError(t("common.unexpectedError"));
       }
     } finally {
       setIsSubmitting(false);
@@ -63,6 +66,8 @@ export default function RegisterPage() {
       {/* Background decoration */}
       <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-blue-600/20 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+
+      <LanguageSwitcher tone="dark" className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6" />
 
       <div className="relative z-10 w-full max-w-[440px]">
 
@@ -77,7 +82,7 @@ export default function RegisterPage() {
           </h1>
 
           <p className="mt-2 text-sm text-slate-400">
-            IT Service Management Platform
+            {t("common.platformTagline")}
           </p>
         </div>
 
@@ -88,15 +93,15 @@ export default function RegisterPage() {
           <div className="mb-7">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
               <ShieldCheck size={14} />
-              Secure account registration
+              {t("auth.register.badge")}
             </div>
 
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              Create your account
+              {t("auth.register.title")}
             </h2>
 
             <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              Get started by creating your account and accessing your support workspace.
+              {t("auth.register.subtitle")}
             </p>
           </div>
 
@@ -108,7 +113,7 @@ export default function RegisterPage() {
                 htmlFor="name"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Full name
+                {t("auth.register.name")}
               </label>
 
               <div className="group relative">
@@ -125,7 +130,7 @@ export default function RegisterPage() {
                   maxLength={100}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="John Smith"
+                  placeholder={t("auth.register.namePlaceholder")}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                 />
               </div>
@@ -137,7 +142,7 @@ export default function RegisterPage() {
                 htmlFor="email"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Email address
+                {t("auth.email")}
               </label>
 
               <div className="group relative">
@@ -154,7 +159,7 @@ export default function RegisterPage() {
                   maxLength={150}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t("auth.emailPlaceholder")}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                 />
               </div>
@@ -166,7 +171,7 @@ export default function RegisterPage() {
                 htmlFor="password"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Password
+                {t("auth.password")}
               </label>
 
               <div className="group relative">
@@ -183,14 +188,14 @@ export default function RegisterPage() {
                   minLength={12}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Create a password"
+                  placeholder={t("auth.register.passwordPlaceholder")}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-12 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword((previous) => !previous)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
                   aria-pressed={showPassword}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-blue-600 focus:outline-none focus:text-blue-600"
                 >
@@ -203,7 +208,7 @@ export default function RegisterPage() {
               </div>
 
               <p className="mt-2 text-xs text-slate-400">
-                Minimum 12 characters.
+                {t("auth.passwordHint")}
               </p>
             </div>
 
@@ -226,11 +231,11 @@ export default function RegisterPage() {
               {isSubmitting ? (
                 <>
                   <LoaderCircle size={18} className="animate-spin" />
-                  Creating account...
+                  {t("auth.register.submitting")}
                 </>
               ) : (
                 <>
-                  Create account
+                  {t("auth.register.submit")}
                   <ArrowRight
                     size={18}
                     className="transition-transform group-hover:translate-x-1"
@@ -243,12 +248,12 @@ export default function RegisterPage() {
           {/* Login link */}
           <div className="mt-7 border-t border-slate-100 pt-6 text-center">
             <p className="text-sm text-slate-500">
-              Already have an account?{" "}
+              {t("auth.register.haveAccount")}{" "}
               <Link
                 to="/login"
                 className="font-semibold text-blue-600 transition-colors hover:text-indigo-700"
               >
-                Sign in
+                {t("auth.register.signIn")}
               </Link>
             </p>
           </div>
@@ -256,7 +261,7 @@ export default function RegisterPage() {
           {/* Security */}
           <div className="mt-5 flex items-center justify-center gap-2 text-xs text-slate-400">
             <LockKeyhole size={13} />
-            Your account is protected and secure.
+            {t("auth.register.secureNote")}
           </div>
         </div>
 
@@ -267,7 +272,7 @@ export default function RegisterPage() {
           </p>
 
           <p className="mt-1 text-xs text-slate-600">
-            IT Service Management Platform
+            {t("common.platformTagline")}
           </p>
         </footer>
       </div>
