@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import LanguageSwitcher from "../../components/ui/LanguageSwitcher";
+import { getApiErrorMessage } from "../../lib/errors";
 import { useAuth } from "./useAuth";
 
 export default function LoginPage() {
@@ -37,17 +38,11 @@ export default function LoginPage() {
       await signIn({ email, password });
       navigate("/dashboard", { replace: true });
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        const message = err.response?.data?.message;
-
-        setError(
-          typeof message === "string"
-            ? message
-            : t("auth.login.error"),
-        );
-      } else {
-        setError(t("common.unexpectedError"));
-      }
+      setError(
+        axios.isAxiosError(err)
+          ? getApiErrorMessage(err, t("auth.login.error"))
+          : t("common.unexpectedError"),
+      );
     } finally {
       setIsSubmitting(false);
     }

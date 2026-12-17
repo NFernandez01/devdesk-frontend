@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import LanguageSwitcher from "../../components/ui/LanguageSwitcher";
+import { getApiErrorMessage } from "../../lib/errors";
 import { useAuth } from "./useAuth";
 
 export default function RegisterPage() {
@@ -44,17 +45,11 @@ export default function RegisterPage() {
 
       navigate("/dashboard", { replace: true });
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        const message = err.response?.data?.message;
-
-        setError(
-          typeof message === "string"
-            ? message
-            : t("auth.register.error"),
-        );
-      } else {
-        setError(t("common.unexpectedError"));
-      }
+      setError(
+        axios.isAxiosError(err)
+          ? getApiErrorMessage(err, t("auth.register.error"))
+          : t("common.unexpectedError"),
+      );
     } finally {
       setIsSubmitting(false);
     }

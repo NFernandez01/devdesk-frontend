@@ -1,7 +1,8 @@
 import { Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { SUPPORTED_LANGUAGES, useLanguage } from "../../i18n/languages";
+import { useAuth } from "../../features/auth/useAuth";
+import { SUPPORTED_LANGUAGES, useLanguage, type Language } from "../../i18n/languages";
 
 interface LanguageSwitcherProps {
   /** dark: sobre fondo oscuro (sidebar, login). light: sobre tarjetas blancas. */
@@ -29,7 +30,13 @@ const styles = {
 export default function LanguageSwitcher({ tone = "light", className = "" }: LanguageSwitcherProps) {
   const { t } = useTranslation();
   const { language, setLanguage } = useLanguage();
+  // Con sesión iniciada, el cambio también se guarda en la cuenta.
+  const { updateLanguage } = useAuth();
   const style = styles[tone];
+
+  function choose(option: Language) {
+    void (updateLanguage ? updateLanguage(option) : setLanguage(option));
+  }
 
   return (
     <div
@@ -44,7 +51,7 @@ export default function LanguageSwitcher({ tone = "light", className = "" }: Lan
           type="button"
           lang={option}
           aria-pressed={language === option}
-          onClick={() => void setLanguage(option)}
+          onClick={() => choose(option)}
           className={`rounded-md px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 ${style.focus} ${
             language === option ? style.active : style.idle
           }`}
