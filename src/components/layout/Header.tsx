@@ -1,6 +1,7 @@
 
 import { Menu } from "lucide-react";
 import type { RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/useAuth";
@@ -13,32 +14,24 @@ interface HeaderProps {
   menuButtonRef: RefObject<HTMLButtonElement | null>;
 }
 
-const pageTitles: Record<string, string> = {
-  "/dashboard": "Dashboard",
-  "/incidents": "Incidents",
-  "/users": "Users",
-  "/audit": "Audit log",
-  "/profile": "My profile",
-};
+// Secciones con título propio en el encabezado.
+const sections = ["dashboard", "incidents", "users", "audit", "profile"] as const;
+type Section = (typeof sections)[number];
 
-const pageDescriptions: Record<string, string> = {
-  "/dashboard": "Overview of your support workspace",
-  "/incidents": "Manage and monitor support incidents",
-  "/users": "Manage your workspace users",
-  "/audit": "Administrative actions history",
-  "/profile": "Manage your account and security",
-};
+function toSection(segment: string | undefined): Section | undefined {
+  return sections.find((section) => section === segment);
+}
 
 export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: HeaderProps) {
   const location = useLocation();
   const { user } = useAuth();
-  const userName = user?.name ?? user?.email ?? "User";
+  const { t } = useTranslation();
+  const userName = user?.name ?? user?.email ?? t("common.user");
 
   // Las subrutas (por ejemplo /incidents/42) usan el título de su sección.
-  const section = `/${location.pathname.split("/")[1] ?? ""}`;
-  const title = pageTitles[location.pathname] ?? pageTitles[section] ?? "DevDesk";
-  const description =
-    pageDescriptions[location.pathname] ?? pageDescriptions[section] ?? "IT Service Management";
+  const section = toSection(location.pathname.split("/")[1]);
+  const title = section ? t(`header.titles.${section}`) : t("common.appName");
+  const description = section ? t(`header.descriptions.${section}`) : t("common.tagline");
 
   return (
     <header className="sticky top-0 z-20 flex h-20 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
@@ -46,7 +39,7 @@ export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: Heade
         <button
           ref={menuButtonRef}
           type="button"
-          aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={isMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
           aria-expanded={isMenuOpen}
           aria-controls="workspace-sidebar"
           onClick={onMenuClick}
@@ -70,7 +63,7 @@ export default function Header({ onMenuClick, isMenuOpen, menuButtonRef }: Heade
 
         <div
           title={userName}
-          aria-label={`Signed in as ${userName}`}
+          aria-label={t("header.signedInAs", { name: userName })}
           role="img"
           className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700"
         >
