@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
+import i18n from "../../i18n";
 import { useAuth } from "../auth/useAuth";
 import { listIncidents, type IncidentQuery } from "./incidentService";
 import type { Incident } from "../../types/incident";
@@ -42,8 +43,8 @@ export function useIncidentList(query: IncidentQuery) {
         if (cancelled) return;
 
         const message = axios.isAxiosError(requestError)
-          ? requestError.response?.data?.message ?? "Unable to load incidents."
-          : "An unexpected error occurred.";
+          ? requestError.response?.data?.message ?? i18n.t("incident.listLoadError")
+          : i18n.t("common.unexpectedError");
 
         setLoaded((previous) => ({
           key: queryKey,

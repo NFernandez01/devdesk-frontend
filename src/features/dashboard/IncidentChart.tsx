@@ -8,6 +8,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Trans, useTranslation } from "react-i18next";
+
+import { useLanguage } from "../../i18n/languages";
 
 import type { IncidentActivityDay, StatsPeriod } from "../../types/stats";
 
@@ -19,8 +22,8 @@ interface IncidentChartProps {
 // Paleta categórica validada (orden fijo): azul = creados, naranja = resueltos.
 // El naranja tiene poco contraste sobre blanco, por eso hay leyenda y tabla.
 const SERIES = {
-  created: { name: "Created", color: "#257de0" },
-  resolved: { name: "Resolved", color: "#f47230" },
+  created: { color: "#257de0" },
+  resolved: { color: "#f47230" },
 } as const;
 
 // La API devuelve "YYYY-MM-DD" ya en la zona del usuario: se arma la fecha
@@ -31,15 +34,17 @@ function parseDay(date: string): Date {
   return new Date(year, month - 1, day);
 }
 
-function formatDay(date: string, days: StatsPeriod): string {
-  return parseDay(date).toLocaleDateString("en-US", days === 7 ? { weekday: "short" } : { month: "short", day: "numeric" });
+function formatDay(date: string, days: StatsPeriod, locale: string): string {
+  return parseDay(date).toLocaleDateString(locale, days === 7 ? { weekday: "short" } : { month: "short", day: "numeric" });
 }
 
-function formatFullDay(date: string): string {
-  return parseDay(date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+function formatFullDay(date: string, locale: string): string {
+  return parseDay(date).toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
 }
 
 export default function IncidentChart({ activity, days }: IncidentChartProps) {
+  const { t } = useTranslation();
+  const { intlLocale } = useLanguage();
   const totalCreated = activity.reduce((sum, day) => sum + day.created, 0);
   const totalResolved = activity.reduce((sum, day) => sum + day.resolved, 0);
 
@@ -47,14 +52,17 @@ export default function IncidentChart({ activity, days }: IncidentChartProps) {
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Incident activity</h2>
+          <h2 className="text-lg font-semibold text-slate-900">{t("dashboard.chart.title")}</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Created and resolved per day, last {days} days.
+            {t("dashboard.chart.subtitle", { days })}
           </p>
         </div>
         <p className="text-sm text-slate-500">
-          <span className="font-semibold text-slate-900">{totalCreated}</span> created ·{" "}
-          <span className="font-semibold text-slate-900">{totalResolved}</span> resolved
+          <Trans
+            i18nKey="dashboard.chart.totals"
+            values={{ created: totalCreated, resolved: totalResolved }}
+            components={{ strong: <span className="font-semibold text-slate-900" /> }}
+          />
         </p>
       </div>
 
@@ -65,7 +73,7 @@ export default function IncidentChart({ activity, days }: IncidentChartProps) {
 
             <XAxis
               dataKey="date"
-              tickFormatter={(value: string) => formatDay(value, days)}
+              tickFormatter={(value: string) => formatDay(value, days, intlLocale)}
               axisLine={false}
               tickLine={false}
               minTickGap={16}
@@ -81,7 +89,7 @@ export default function IncidentChart({ activity, days }: IncidentChartProps) {
             />
 
             <Tooltip
-              labelFormatter={(value) => formatFullDay(String(value))}
+              labelFormatter={(value) => formatFullDay(String(value), intlLocale)}
               cursor={{ stroke: "#94a3b8", strokeWidth: 1 }}
               contentStyle={{ borderRadius: "10px", border: "1px solid #e2e8f0", fontSize: "12px", color: "#0f172a" }}
               itemStyle={{ color: "#0f172a" }}
@@ -100,7 +108,7 @@ export default function IncidentChart({ activity, days }: IncidentChartProps) {
                 key={key}
                 type="linear"
                 dataKey={key}
-                name={SERIES[key].name}
+                name={t(`dashboard.chart.${key}`)}
                 stroke={SERIES[key].color}
                 strokeWidth={2}
                 isAnimationActive={false}
@@ -115,21 +123,21 @@ export default function IncidentChart({ activity, days }: IncidentChartProps) {
       {/* Los mismos datos en una tabla: accesible sin depender del color. */}
       <details className="mt-4 text-sm">
         <summary className="cursor-pointer font-medium text-slate-600 hover:text-slate-900">
-          View as table
+          {t("dashboard.chart.viewTable")}
         </summary>
         <div className="mt-3 max-h-64 overflow-y-auto rounded-lg border border-slate-200">
           <table className="w-full text-left">
             <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-2 font-semibold">Day</th>
-                <th className="px-4 py-2 text-right font-semibold">Created</th>
-                <th className="px-4 py-2 text-right font-semibold">Resolved</th>
+                <th className="px-4 py-2 font-semibold">{t("dashboard.chart.day")}</th>
+                <th className="px-4 py-2 text-right font-semibold">{t("dashboard.chart.created")}</th>
+                <th className="px-4 py-2 text-right font-semibold">{t("dashboard.chart.resolved")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {[...activity].reverse().map((day) => (
                 <tr key={day.date}>
-                  <td className="px-4 py-2">{formatFullDay(day.date)}</td>
+                  <td className="px-4 py-2">{formatFullDay(day.date, intlLocale)}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{day.created}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{day.resolved}</td>
                 </tr>

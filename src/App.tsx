@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from "react-router-dom";
 
 import Sidebar from "./components/layout/Sidebar";
@@ -21,6 +22,7 @@ import ProtectedRoute from "./features/auth/ProtectedRoute";
 import PublicRoute from "./features/auth/PublicRoute";
 
 function AppLayout() {
+  const { t } = useTranslation();
   const [isDesktop, setIsDesktop] = useState(
     () => window.matchMedia("(min-width: 48rem)").matches,
   );
@@ -80,7 +82,7 @@ function AppLayout() {
       {isMobileSidebarOpen && !isDesktop && (
         <button
           type="button"
-          aria-label="Close navigation menu"
+          aria-label={t("nav.closeMenu")}
           onClick={closeSidebar}
           className="fixed inset-0 z-30 bg-slate-950/50 md:hidden"
         />
