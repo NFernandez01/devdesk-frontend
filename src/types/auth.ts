@@ -1,4 +1,5 @@
-﻿import type { User } from "./user";
+﻿import type { Language } from "../i18n/languages";
+import type { User } from "./user";
 
 export interface LoginCredentials {
   email: string;
@@ -9,6 +10,8 @@ export interface RegisterData {
   name: string;
   email: string;
   password: string;
+  /** Idioma de la pantalla de registro. */
+  locale?: Language;
 }
 
 export type ProfileData =

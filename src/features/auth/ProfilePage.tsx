@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent, type Ref, type RefObject } from "react";
-import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { useBlocker, useOutletContext } from "react-router-dom";
 import {
@@ -16,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { getApiErrorMessage } from "../../lib/errors";
 import { getInitials } from "../../lib/initials";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import LanguageSwitcher from "../../components/ui/LanguageSwitcher";
@@ -188,8 +188,7 @@ export default function ProfilePage() {
       setDraft(null);
       setProfileSuccess(t("profile.personal.success"));
     } catch (error: unknown) {
-      const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
-      setProfileError(typeof message === "string" ? message : t("profile.personal.error"));
+      setProfileError(getApiErrorMessage(error, t("profile.personal.error")));
     } finally {
       setSaving(null);
     }
@@ -222,8 +221,7 @@ export default function ProfilePage() {
       setConfirmPassword("");
       setPasswordSuccess(t("profile.security.success"));
     } catch (error: unknown) {
-      const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
-      setPasswordError(typeof message === "string" ? message : t("profile.security.error"));
+      setPasswordError(getApiErrorMessage(error, t("profile.security.error")));
     } finally {
       setSaving(null);
     }

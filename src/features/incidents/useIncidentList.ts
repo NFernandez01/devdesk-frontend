@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 
 import i18n from "../../i18n";
+import { getApiErrorMessage } from "../../lib/errors";
 import { useAuth } from "../auth/useAuth";
 import { listIncidents, type IncidentQuery } from "./incidentService";
 import type { Incident } from "../../types/incident";
@@ -43,7 +44,7 @@ export function useIncidentList(query: IncidentQuery) {
         if (cancelled) return;
 
         const message = axios.isAxiosError(requestError)
-          ? requestError.response?.data?.message ?? i18n.t("incident.listLoadError")
+          ? getApiErrorMessage(requestError, i18n.t("incident.listLoadError"))
           : i18n.t("common.unexpectedError");
 
         setLoaded((previous) => ({
