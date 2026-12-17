@@ -20,10 +20,14 @@ import { getApiErrorMessage } from "../../lib/errors";
 import { useAuth } from "../auth/useAuth";
 import IncidentTable from "../incidents/IncidentTable";
 import { getIncidentStats } from "../incidents/incidentService";
-import { INCIDENT_PRIORITIES, priorityLabels } from "../incidents/incidentLabels";
+import i18n from "../../i18n";
+import { INCIDENT_PRIORITIES } from "../incidents/incidentLabels";
 import { useIncidentList } from "../incidents/useIncidentList";
 import type { IncidentQuery } from "../incidents/incidentService";
 import type { IncidentStats, SlaCompliance, StatsPeriod } from "../../types/stats";
+
+// Esta página se traduce en la fase 3; mientras tanto, todo en inglés.
+const tEn = i18n.getFixedT("en");
 
 const IncidentChart = lazy(() => import("./IncidentChart"));
 
@@ -311,7 +315,7 @@ export default function DashboardPage() {
                 return (
                   <li key={priority}>
                     <div className="mb-1 flex justify-between text-sm">
-                      <span className="text-slate-600">{priorityLabels[priority]}</span>
+                      <span className="text-slate-600">{tEn(`incident.priority.${priority}`)}</span>
                       <span className="font-semibold tabular-nums text-slate-900">{show(count)}</span>
                     </div>
                     <div className="h-2 rounded-full bg-slate-100">

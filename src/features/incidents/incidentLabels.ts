@@ -3,20 +3,6 @@ import type { IncidentPriority, IncidentStatus } from "../../types/incident";
 export const INCIDENT_STATUSES: IncidentStatus[] = ["open", "in_progress", "resolved", "closed"];
 export const INCIDENT_PRIORITIES: IncidentPriority[] = ["critical", "high", "medium", "low"];
 
-export const statusLabels: Record<IncidentStatus, string> = {
-  open: "Open",
-  in_progress: "In progress",
-  resolved: "Resolved",
-  closed: "Closed",
-};
-
-export const priorityLabels: Record<IncidentPriority, string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-};
-
 export const statusStyles: Record<IncidentStatus, string> = {
   open: "bg-blue-50 text-blue-700",
   in_progress: "bg-amber-50 text-amber-700",

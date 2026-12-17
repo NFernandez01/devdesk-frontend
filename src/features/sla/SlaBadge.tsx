@@ -1,4 +1,5 @@
 import { AlarmClock, CheckCircle2, Clock, TimerOff } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { Incident, SlaState } from "../../types/incident";
 import { formatDuration, slaStateStyles } from "./slaLabels";
@@ -13,6 +14,7 @@ interface SlaBadgeProps {
  * próximo vencimiento, cuánto hace que venció, o si se cumplió.
  */
 export default function SlaBadge({ incident, now }: SlaBadgeProps) {
+  const { t } = useTranslation();
   const sla = incident.sla;
 
   if (!sla) return null;
@@ -32,13 +34,13 @@ export default function SlaBadge({ incident, now }: SlaBadgeProps) {
     // El estado viene de la API, pero el tiempo sigue corriendo en pantalla.
     if (diff < 0) {
       state = "breached";
-      text = `Overdue ${formatDuration(diff)}`;
+      text = t("sla.badge.overdue", { duration: formatDuration(diff) });
     } else {
       state = next?.state === "at_risk" ? "at_risk" : "on_track";
-      text = `Due in ${formatDuration(diff)}`;
+      text = t("sla.badge.dueIn", { duration: formatDuration(diff) });
     }
   } else {
-    text = sla.state === "met" ? "SLA met" : "SLA missed";
+    text = sla.state === "met" ? t("sla.badge.met") : t("sla.badge.missed");
   }
 
   const Icon = state === "breached" ? TimerOff : state === "at_risk" ? AlarmClock : state === "met" ? CheckCircle2 : Clock;
@@ -48,7 +50,7 @@ export default function SlaBadge({ incident, now }: SlaBadgeProps) {
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${slaStateStyles[state]}`}
     >
       <Icon size={13} aria-hidden="true" />
-      <span className="sr-only">SLA: </span>
+      <span className="sr-only">{t("sla.badge.sr")}</span>
       {text}
     </span>
   );

@@ -1,18 +1,15 @@
 ﻿import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import type { ReturnState } from "../../lib/returnTo";
 
 import type { Incident } from "../../types/incident";
+import { useFormatters } from "../../i18n/format";
 import { useNow } from "../../lib/useNow";
 import SlaBadge from "../sla/SlaBadge";
-import {
-  priorityLabels,
-  priorityStyles,
-  statusLabels,
-  statusStyles,
-} from "./incidentLabels";
+import { priorityStyles, statusStyles } from "./incidentLabels";
 
 interface IncidentTableProps {
   incidents: Incident[];
@@ -33,13 +30,15 @@ export default function IncidentTable({
   isLoading = false,
   error = null,
   limit,
-  title = "Recent incidents",
-  description = "Latest support requests across your workspace.",
+  title,
+  description,
   showViewAll = true,
   toolbar,
   footer,
-  emptyMessage = "No incidents found.",
+  emptyMessage,
 }: IncidentTableProps) {
+  const { t } = useTranslation();
+  const { date } = useFormatters();
   const navigate = useNavigate();
   const location = useLocation();
   const now = useNow();
@@ -56,10 +55,10 @@ export default function IncidentTable({
       <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
-            {title}
+            {title ?? t("incident.table.title")}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            {description}
+            {description ?? t("incident.table.description")}
           </p>
         </div>
 
@@ -69,7 +68,7 @@ export default function IncidentTable({
           onClick={() => navigate("/incidents")}
           className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
         >
-          View all
+          {t("incident.table.viewAll")}
           <ArrowUpRight size={16} />
         </button>
         )}
@@ -79,7 +78,7 @@ export default function IncidentTable({
 
       {isLoading ? (
         <div className="px-6 py-12 text-center text-sm text-slate-500">
-          Loading incidents...
+          {t("incident.table.loading")}
         </div>
       ) : error ? (
         <div className="px-6 py-12 text-center text-sm text-red-600">
@@ -87,7 +86,7 @@ export default function IncidentTable({
         </div>
       ) : displayedIncidents.length === 0 ? (
         <div className="px-6 py-12 text-center text-sm text-slate-500">
-          {emptyMessage}
+          {emptyMessage ?? t("incident.table.empty")}
         </div>
       ) : (
         <>
@@ -106,25 +105,25 @@ export default function IncidentTable({
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className={`rounded-full px-3 py-1 font-medium ${priorityStyles[incident.priority]}`}>
-                  <span className="sr-only">Priority: </span>{priorityLabels[incident.priority]}
+                  <span className="sr-only">{t("incident.table.srPriority")}</span>{t(`incident.priority.${incident.priority}`)}
                 </span>
                 <span className={`rounded-full px-3 py-1 font-medium ${statusStyles[incident.status]}`}>
-                  <span className="sr-only">Status: </span>{statusLabels[incident.status]}
+                  <span className="sr-only">{t("incident.table.srStatus")}</span>{t(`incident.status.${incident.status}`)}
                 </span>
                 <SlaBadge incident={incident} now={now} />
               </div>
               <dl className="grid grid-cols-2 gap-3 text-xs">
                 <div className="min-w-0">
-                  <dt className="text-slate-500">Created by</dt>
+                  <dt className="text-slate-500">{t("incident.table.columns.createdBy")}</dt>
                   <dd className="mt-1 break-words font-medium text-slate-700">{incident.created_by_name ?? incident.created_by}</dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="text-slate-500">Assigned to</dt>
-                  <dd className="mt-1 break-words font-medium text-slate-700">{incident.assigned_to_name ?? incident.assigned_to ?? "Unassigned"}</dd>
+                  <dt className="text-slate-500">{t("incident.table.columns.assignedTo")}</dt>
+                  <dd className="mt-1 break-words font-medium text-slate-700">{incident.assigned_to_name ?? incident.assigned_to ?? t("incident.unassigned")}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Created</dt>
-                  <dd className="mt-1 font-medium text-slate-700">{new Date(incident.created_at).toLocaleDateString("en-US")}</dd>
+                  <dt className="text-slate-500">{t("incident.table.columns.created")}</dt>
+                  <dd className="mt-1 font-medium text-slate-700">{date(incident.created_at)}</dd>
                 </div>
               </dl>
             </li>
@@ -134,13 +133,13 @@ export default function IncidentTable({
           <table className="w-full text-left">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-6 py-4 font-semibold">Incident</th>
-                <th className="px-6 py-4 font-semibold">Created by</th>
-                <th className="px-6 py-4 font-semibold">Assigned to</th>
-                <th className="px-6 py-4 font-semibold">Priority</th>
-                <th className="px-6 py-4 font-semibold">Status</th>
-                <th className="px-6 py-4 font-semibold">SLA</th>
-                <th className="px-6 py-4 font-semibold">Created</th>
+                <th className="px-6 py-4 font-semibold">{t("incident.table.columns.incident")}</th>
+                <th className="px-6 py-4 font-semibold">{t("incident.table.columns.createdBy")}</th>
+                <th className="px-6 py-4 font-semibold">{t("incident.table.columns.assignedTo")}</th>
+                <th className="px-6 py-4 font-semibold">{t("incident.table.columns.priority")}</th>
+                <th className="px-6 py-4 font-semibold">{t("incident.table.columns.status")}</th>
+                <th className="px-6 py-4 font-semibold">{t("incident.table.columns.sla")}</th>
+                <th className="px-6 py-4 font-semibold">{t("incident.table.columns.created")}</th>
               </tr>
             </thead>
 
@@ -172,19 +171,19 @@ export default function IncidentTable({
 
                   <td className="max-w-48 truncate px-6 py-4 text-sm text-slate-600">
                     {incident.assigned_to_name ?? incident.assigned_to ?? (
-                      <span className="text-slate-400">Unassigned</span>
+                      <span className="text-slate-400">{t("incident.unassigned")}</span>
                     )}
                   </td>
 
                   <td className="px-6 py-4">
                     <span className={`rounded-full px-3 py-1 text-xs font-medium ${priorityStyles[incident.priority]}`}>
-                      {priorityLabels[incident.priority]}
+                      {t(`incident.priority.${incident.priority}`)}
                     </span>
                   </td>
 
                   <td className="px-6 py-4">
                     <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[incident.status]}`}>
-                      {statusLabels[incident.status]}
+                      {t(`incident.status.${incident.status}`)}
                     </span>
                   </td>
 
@@ -193,7 +192,7 @@ export default function IncidentTable({
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">
-                    {new Date(incident.created_at).toLocaleDateString("en-US")}
+                    {date(incident.created_at)}
                   </td>
                 </tr>
               ))}

@@ -13,7 +13,8 @@ import {
   startOfNextDayIso,
   withParams,
 } from "../../lib/searchParams";
-import { priorityLabels, statusLabels } from "../incidents/incidentLabels";
+import i18n from "../../i18n";
+import { INCIDENT_PRIORITIES, INCIDENT_STATUSES } from "../incidents/incidentLabels";
 import { formatPolicyMinutes } from "../sla/slaLabels";
 import { getAuditLogs, type AuditQuery } from "./auditService";
 import type { AuditAction, AuditLogEntry, AuditTargetType } from "../../types/audit";
@@ -32,6 +33,15 @@ const ACTIONS: AuditAction[] = [
 
 const TARGET_TYPES: AuditTargetType[] = ["user", "incident", "sla_policy"];
 
+// Esta página se traduce en la fase 3; mientras tanto, todo en inglés.
+const tEn = i18n.getFixedT("en");
+
+const priorityLabel = (value: unknown) =>
+  INCIDENT_PRIORITIES.includes(value as IncidentPriority) ? tEn(`incident.priority.${value as IncidentPriority}`) : text(value);
+
+const statusLabel = (value: unknown) =>
+  INCIDENT_STATUSES.includes(value as IncidentStatus) ? tEn(`incident.status.${value as IncidentStatus}`) : text(value);
+
 const actionLabels: Record<AuditAction, string> = {
   "user.create": "User created",
   "user.role_change": "Role changed",
@@ -44,12 +54,12 @@ const actionLabels: Record<AuditAction, string> = {
 
 // Minutos de una política, del detalle de auditoría.
 const minutes = (value: unknown) =>
-  typeof value === "number" ? formatPolicyMinutes(value) : "—";
+  typeof value === "number" ? formatPolicyMinutes(value, tEn) : "—";
 
 function describePolicyChange(details: Record<string, unknown>): string {
   const from = (details.from ?? {}) as Record<string, unknown>;
   const to = (details.to ?? {}) as Record<string, unknown>;
-  const priority = priorityLabels[details.priority as IncidentPriority] ?? text(details.priority);
+  const priority = priorityLabel(details.priority);
 
   return `${priority}: first response ${minutes(from.firstResponseMinutes)} → ${minutes(to.firstResponseMinutes)}, resolution ${minutes(from.resolutionMinutes)} → ${minutes(to.resolutionMinutes)}`;
 }
@@ -79,9 +89,9 @@ function describeChange(entry: AuditLogEntry): string {
     case "user.status_change":
       return details.to === true ? "Account reactivated" : "Account deactivated";
     case "incident.status_change":
-      return `${statusLabels[details.from as IncidentStatus] ?? text(details.from)} → ${statusLabels[details.to as IncidentStatus] ?? text(details.to)}`;
+      return `${statusLabel(details.from)} → ${statusLabel(details.to)}`;
     case "incident.priority_change":
-      return `${priorityLabels[details.from as IncidentPriority] ?? text(details.from)} → ${priorityLabels[details.to as IncidentPriority] ?? text(details.to)}`;
+      return `${priorityLabel(details.from)} → ${priorityLabel(details.to)}`;
     case "incident.assign":
       return `${text(details.fromName) || "Unassigned"} → ${text(details.toName) || `#${text(details.to)}`}`;
     case "sla.policy_update":

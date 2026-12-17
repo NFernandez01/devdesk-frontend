@@ -2,8 +2,9 @@
 import { afterEach, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
+import i18n from "../src/i18n";
 import SlaBadge from "../src/features/sla/SlaBadge";
-import { formatDuration, formatPolicyMinutes } from "../src/features/sla/slaLabels";
+import { formatDuration, formatPolicyMinutes, relativeDue } from "../src/features/sla/slaLabels";
 import type { Incident, IncidentSla } from "../src/types/incident";
 
 afterEach(cleanup);
@@ -65,7 +66,16 @@ it("formats durations and policy times", () => {
   expect(formatDuration(30 * 60_000)).toBe("30m");
   expect(formatDuration(-(3 * 60 + 5) * 60_000)).toBe("3h 5m");
   expect(formatDuration(50 * 3_600_000)).toBe("2d 2h");
-  expect(formatPolicyMinutes(60)).toBe("1 hour");
-  expect(formatPolicyMinutes(4320)).toBe("3 days");
-  expect(formatPolicyMinutes(90)).toBe("90 min");
+  expect(formatPolicyMinutes(60, i18n.t)).toBe("1 hour");
+  expect(formatPolicyMinutes(4320, i18n.t)).toBe("3 days");
+  expect(formatPolicyMinutes(90, i18n.t)).toBe("90 min");
+});
+
+it("formats policy times and due dates in Spanish", () => {
+  const es = i18n.getFixedT("es");
+  expect(formatPolicyMinutes(60, es)).toBe("1 hora");
+  expect(formatPolicyMinutes(240, es)).toBe("4 horas");
+  expect(formatPolicyMinutes(1440, es)).toBe("1 día");
+  expect(relativeDue(at(200), NOW, es)).toBe("en 3h 20m");
+  expect(relativeDue(at(-120), NOW, es)).toBe("hace 2h");
 });

@@ -1,17 +1,23 @@
 // "Volver" a la pantalla de origen, con sus filtros (la URL completa).
 // Solo se aceptan rutas propias conocidas: el valor viaja en el estado del
 // historial y no se usa como URL arbitraria.
-const ORIGINS: { pattern: RegExp; label: string }[] = [
-  { pattern: /^\/incidents(\?|$)/, label: "Back to incidents" },
-  { pattern: /^\/dashboard(\?|$)/, label: "Back to dashboard" },
-  { pattern: /^\/audit(\?|$)/, label: "Back to audit log" },
+// label: clave del texto en incident.back.
+export type ReturnLabel = "incidents" | "dashboard" | "audit";
+
+const ORIGINS: { pattern: RegExp; label: ReturnLabel }[] = [
+  { pattern: /^\/incidents(\?|$)/, label: "incidents" },
+  { pattern: /^\/dashboard(\?|$)/, label: "dashboard" },
+  { pattern: /^\/audit(\?|$)/, label: "audit" },
 ];
 
 export interface ReturnState {
   from?: string;
 }
 
-export function readReturnTo(state: unknown, fallback = { to: "/incidents", label: "Back to incidents" }) {
+export function readReturnTo(
+  state: unknown,
+  fallback: { to: string; label: ReturnLabel } = { to: "/incidents", label: "incidents" },
+): { to: string; label: ReturnLabel } {
   const from = (state as ReturnState | null)?.from;
 
   if (typeof from === "string") {

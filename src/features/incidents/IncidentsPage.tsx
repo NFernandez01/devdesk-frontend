@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Search, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import PaginationControls from "../../components/ui/PaginationControls";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
@@ -28,29 +29,15 @@ const PRIORITIES: IncidentPriority[] = ["critical", "high", "medium", "low"];
 
 // Cada opción de orden combina columna y dirección.
 const SORT_OPTIONS = {
-  newest: { label: "Newest first", sortBy: "created_at", order: "desc" },
-  oldest: { label: "Oldest first", sortBy: "created_at", order: "asc" },
-  updated: { label: "Recently updated", sortBy: "updated_at", order: "desc" },
-  priority: { label: "Highest priority", sortBy: "priority", order: "desc" },
-} as const satisfies Record<string, { label: string; sortBy: IncidentSort; order: "asc" | "desc" }>;
+  newest: { sortBy: "created_at", order: "desc" },
+  oldest: { sortBy: "created_at", order: "asc" },
+  updated: { sortBy: "updated_at", order: "desc" },
+  priority: { sortBy: "priority", order: "desc" },
+} as const satisfies Record<string, { sortBy: IncidentSort; order: "asc" | "desc" }>;
 
 type SortKey = keyof typeof SORT_OPTIONS;
 
 const SORT_KEYS = Object.keys(SORT_OPTIONS) as SortKey[];
-
-const statusLabels: Record<IncidentStatus, string> = {
-  open: "Open",
-  in_progress: "In progress",
-  resolved: "Resolved",
-  closed: "Closed",
-};
-
-const priorityLabels: Record<IncidentPriority, string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-};
 
 const DEFAULTS = { sort: "newest", limit: 10, page: 1 };
 
@@ -59,6 +46,7 @@ const fieldClass =
 
 export default function IncidentsPage() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const isAdmin = user?.role === "admin";
 
   const [params, setParams] = useSearchParams();
@@ -161,8 +149,8 @@ export default function IncidentsPage() {
             value={searchInput}
             maxLength={100}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search title or description..."
-            aria-label="Search incidents"
+            placeholder={t("incident.list.searchPlaceholder")}
+            aria-label={t("incident.list.searchLabel")}
             className={`${fieldClass} w-full pl-9`}
           />
         </div>
@@ -170,12 +158,12 @@ export default function IncidentsPage() {
         <select
           value={sort}
           onChange={(event) => update({ sort: event.target.value })}
-          aria-label="Sort incidents"
+          aria-label={t("incident.list.sortLabel")}
           className={fieldClass}
         >
           {SORT_KEYS.map((key) => (
             <option key={key} value={key}>
-              {SORT_OPTIONS[key].label}
+              {t(`incident.list.sort.${key}`)}
             </option>
           ))}
         </select>
@@ -185,13 +173,13 @@ export default function IncidentsPage() {
         <select
           value={status ?? ""}
           onChange={(event) => update({ status: event.target.value })}
-          aria-label="Filter by status"
+          aria-label={t("incident.list.statusLabel")}
           className={fieldClass}
         >
-          <option value="">All statuses</option>
+          <option value="">{t("incident.list.allStatuses")}</option>
           {STATUSES.map((value) => (
             <option key={value} value={value}>
-              {statusLabels[value]}
+              {t(`incident.status.${value}`)}
             </option>
           ))}
         </select>
@@ -199,13 +187,13 @@ export default function IncidentsPage() {
         <select
           value={priority ?? ""}
           onChange={(event) => update({ priority: event.target.value })}
-          aria-label="Filter by priority"
+          aria-label={t("incident.list.priorityLabel")}
           className={fieldClass}
         >
-          <option value="">All priorities</option>
+          <option value="">{t("incident.list.allPriorities")}</option>
           {PRIORITIES.map((value) => (
             <option key={value} value={value}>
-              {priorityLabels[value]}
+              {t(`incident.priority.${value}`)}
             </option>
           ))}
         </select>
@@ -214,11 +202,11 @@ export default function IncidentsPage() {
           <select
             value={assignee}
             onChange={(event) => update({ assignee: event.target.value })}
-            aria-label="Filter by technician"
+            aria-label={t("incident.list.technicianLabel")}
             className={fieldClass}
           >
-            <option value="">Any technician</option>
-            <option value="unassigned">Unassigned</option>
+            <option value="">{t("incident.list.anyTechnician")}</option>
+            <option value="unassigned">{t("incident.unassigned")}</option>
             {technicians.map((technician) => (
               <option key={technician.id} value={technician.id}>
                 {technician.name}
@@ -228,25 +216,25 @@ export default function IncidentsPage() {
         )}
 
         <label className="flex items-center gap-2 text-sm text-slate-500">
-          From
+          {t("incident.list.from")}
           <input
             type="date"
             value={from}
             max={to || undefined}
             onChange={(event) => update({ from: event.target.value })}
-            aria-label="Created from"
+            aria-label={t("incident.list.createdFrom")}
             className={fieldClass}
           />
         </label>
 
         <label className="flex items-center gap-2 text-sm text-slate-500">
-          To
+          {t("incident.list.to")}
           <input
             type="date"
             value={to}
             min={from || undefined}
             onChange={(event) => update({ to: event.target.value })}
-            aria-label="Created to"
+            aria-label={t("incident.list.createdTo")}
             className={fieldClass}
           />
         </label>
@@ -258,7 +246,7 @@ export default function IncidentsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
           >
             <X size={15} />
-            Clear filters
+            {t("incident.list.clearFilters")}
           </button>
         )}
       </div>
@@ -270,10 +258,10 @@ export default function IncidentsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Incidents
+            {t("incident.list.title")}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage and monitor support incidents.
+            {t("incident.list.subtitle")}
           </p>
         </div>
 
@@ -283,7 +271,7 @@ export default function IncidentsPage() {
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
         >
           <Plus size={18} />
-          New incident
+          {t("incident.list.newIncident")}
         </button>
       </div>
 
@@ -298,16 +286,16 @@ export default function IncidentsPage() {
         incidents={incidents}
         isLoading={isLoading}
         error={error}
-        title={user?.role === "technician" ? "Assigned to me" : isAdmin ? "All incidents" : "My incidents"}
-        description="Filter, search and sort. Filters are kept in the page link."
+        title={t(`incident.list.tableTitle.${user?.role === "technician" ? "technician" : isAdmin ? "admin" : "user"}`)}
+        description={t("incident.list.tableDescription")}
         showViewAll={false}
         toolbar={toolbar}
-        emptyMessage={hasFilters ? "No incidents match these filters." : "No incidents found."}
+        emptyMessage={hasFilters ? t("incident.list.emptyFiltered") : t("incident.table.empty")}
         footer={
           pagination && (
             <PaginationControls
               pagination={pagination}
-              itemLabel="incidents"
+              itemLabel={t("pagination.items.incidents")}
               disabled={isLoading}
               onPageChange={(next) => update({ page: next })}
               onLimitChange={(next) => update({ limit: next })}

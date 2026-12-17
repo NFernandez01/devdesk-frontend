@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AlertCircle, LoaderCircle, Lock, MessageSquare, Send } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
+import { useFormatters } from "../../i18n/format";
 import { getApiErrorMessage } from "../../lib/errors";
 import { getInitials } from "../../lib/initials";
 import { addIncidentComment, getIncidentComments } from "./incidentService";
@@ -9,31 +11,11 @@ import type { IncidentComment } from "../../types/incident";
 // El mismo límite que aplica la API.
 export const COMMENT_MAX_LENGTH = 5000;
 
-const roleLabels: Record<IncidentComment["author_role"], string> = {
-  admin: "Admin",
-  technician: "Technician",
-  user: "Requester",
-};
-
 const roleStyles: Record<IncidentComment["author_role"], string> = {
   admin: "bg-violet-100 text-violet-700",
   technician: "bg-blue-100 text-blue-700",
   user: "bg-slate-100 text-slate-600",
 };
-
-function formatDateTime(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return new Intl.DateTimeFormat("en", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 interface Loaded {
   incidentId: string;
@@ -50,6 +32,8 @@ interface Props {
 }
 
 export default function IncidentComments({ incidentId, currentUserId, closed, onCommentAdded }: Props) {
+  const { t } = useTranslation();
+  const { dateTime: formatDateTime } = useFormatters();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -68,7 +52,7 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
           setLoaded({
             incidentId,
             comments: [],
-            error: getApiErrorMessage(error, "Unable to load the conversation."),
+            error: getApiErrorMessage(error, t("incident.comments.loadError")),
           });
         }
       });
@@ -76,6 +60,8 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
     return () => {
       active = false;
     };
+    // El texto de error se fija al cargar; no se recarga al cambiar de idioma.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incidentId]);
 
   const isLoading = loaded?.incidentId !== incidentId;
@@ -111,7 +97,7 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
       onCommentAdded?.();
     } catch (error) {
       // El texto se conserva para poder reintentar.
-      setSendError(getApiErrorMessage(error, "Unable to post your comment."));
+      setSendError(getApiErrorMessage(error, t("incident.comments.sendError")));
     } finally {
       setSending(false);
     }
@@ -138,7 +124,7 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
       className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
     >
       <h2 id="comments-heading" className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500">
-        Conversation
+        {t("incident.comments.title")}
         {!isLoading && comments.length > 0 && (
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium normal-case tracking-normal text-slate-600">
             {comments.length}
@@ -158,7 +144,7 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
       ) : comments.length === 0 ? (
         <div className="py-8 text-center">
           <MessageSquare size={24} className="mx-auto text-slate-300" />
-          <p className="mt-2 text-sm text-slate-500">No comments yet.</p>
+          <p className="mt-2 text-sm text-slate-500">{t("incident.comments.empty")}</p>
         </div>
       ) : (
         <ol className="mt-4 space-y-5">
@@ -177,10 +163,10 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                     <span className="font-medium text-slate-800">
                       {comment.author_name}
-                      {mine && <span className="font-normal text-slate-400"> (you)</span>}
+                      {mine && <span className="font-normal text-slate-400"> {t("incident.comments.you")}</span>}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${roleStyles[comment.author_role]}`}>
-                      {roleLabels[comment.author_role]}
+                      {t(`incident.comments.roles.${comment.author_role}`)}
                     </span>
                     <time dateTime={comment.created_at} className="text-xs text-slate-400">
                       {formatDateTime(comment.created_at)}
@@ -200,14 +186,14 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
       {closed ? (
         <p className="mt-6 flex items-center gap-2 border-t border-slate-100 pt-4 text-sm text-slate-500">
           <Lock size={15} />
-          This incident is closed. The conversation is read-only.
+          {t("incident.comments.closed")}
         </p>
       ) : (
         !isLoading &&
         !loaded?.error && (
           <form onSubmit={handleSubmit} className="mt-6 border-t border-slate-100 pt-4">
             <label htmlFor="new-comment" className="sr-only">
-              Add a comment
+              {t("incident.comments.label")}
             </label>
             <textarea
               id="new-comment"
@@ -215,7 +201,7 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleKeyDown}
               rows={3}
-              placeholder="Write a comment…"
+              placeholder={t("incident.comments.placeholder")}
               disabled={sending}
               aria-invalid={tooLong}
               aria-describedby="new-comment-hint"
@@ -232,8 +218,8 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
             <div className="mt-2 flex items-center justify-between gap-3">
               <p id="new-comment-hint" className={`text-xs ${tooLong ? "text-red-600" : "text-slate-400"}`}>
                 {tooLong
-                  ? `Comments can have up to ${COMMENT_MAX_LENGTH} characters (${trimmed.length}).`
-                  : "Ctrl + Enter to send"}
+                  ? t("incident.comments.tooLong", { max: COMMENT_MAX_LENGTH, length: trimmed.length })
+                  : t("incident.comments.hint")}
               </p>
               <button
                 type="submit"
@@ -241,7 +227,7 @@ export default function IncidentComments({ incidentId, currentUserId, closed, on
                 className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
               >
                 {sending ? <LoaderCircle size={15} className="animate-spin" /> : <Send size={15} />}
-                Comment
+                {t("incident.comments.submit")}
               </button>
             </div>
           </form>
